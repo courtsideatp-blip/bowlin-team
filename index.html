@@ -833,7 +833,7 @@ function problemInboxCard(st){
   const L=S.problemInbox||[];
   return `<div class="card"><h3>🛠️ Problems reported (${L.length})</h3>${L.length?`<div class="list">${L.map(p=>problemRow(p,true)).join("")}</div>`:`<div class="sub">No open problems. 👍</div>`}</div>`;
 }
-function staffTeam(st){return staffTeam0(st)+photoCard()+feedCard()}
+function staffTeam(st){return staffTeam0(st)+feedCard()}
 function staffTeam0(st){
   const mon=dayOf(now()).slice(0,7),mine=S.myVideos||[];
   const myPts=mine.filter(v=>v.stars&&String(v.day).slice(0,7)===mon).reduce((a,v)=>a+v.stars,0);
@@ -845,7 +845,7 @@ function staffTeam0(st){
   <div class="sub" style="margin-top:8px">Tips: hold the phone sideways, keep it steady, good light, happy faces. No money or card details on screen.</div></div>`;
   const ptsCard=`<div class="card"><h3>⭐ Points this month</h3><div style="font:400 30px 'Archivo Black'">${myPts}</div>${(S.board||[]).length?`<div class="list" style="margin-top:8px">${S.board.map((b,i)=>`<div><div style="font-size:20px">${medal[i]||(i+1)}</div><div class="grow"><b>${esc(b.name)}</b><div class="sub">${b.videos} video${b.videos>1?"s":""}</div></div><b>${b.points}</b></div>`).join("")}</div>`:`<div class="sub">No points yet this month. Be the first!</div>`}</div>`;
   const myVid=`<div class="card"><h3>My videos</h3>${mine.length?`<div class="list">${mine.slice(0,10).map(v=>`<div><div class="grow"><b>${esc(v.caption||"Video")}</b><div class="sub">${dLabel(v.day)}</div></div>${v.stars?pill("⭐".repeat(v.stars),"ok"):pill("Waiting","wait")}</div>`).join("")}</div>`:`<div class="sub">No videos yet.</div>`}</div>`;
-  return myVid+noticeFeed()+ptsCard+vidCard;
+  return vidCard+photoCard()+noticeFeed()+ptsCard+myVid;
 }
 function smallJpeg(f,max){return new Promise((res,rej)=>{const im=new Image();const u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,max*Math.pow(Math.max(im.width,im.height),-1));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);c.toBlob(b=>{URL.revokeObjectURL(u);b?res(b):rej(new Error("img"))},"image"+String.fromCharCode(47)+"jpeg",0.8)};im.onerror=()=>rej(new Error("img"));im.src=u})}
 async function uploadVideo(inp){
