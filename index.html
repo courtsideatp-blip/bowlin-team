@@ -112,7 +112,7 @@ td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
 .who-grid button small{display:block;font-weight:500;color:var(--mute);font-size:11px}
 .spin{display:inline-block;width:16px;height:16px;border:3px solid #fff5;border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px}
 @keyframes sp{to{transform:rotate(360deg)}}
-body.big{zoom:1.12}body.xl{zoom:1.28}
+body.tbig{zoom:1.12}body.xl{zoom:1.28}
 body.hc .sub{color:#2b2f33}body.hc .card{border:1.5px solid #b9c4c4}body.hc label.f{color:#2b2f33}body.hc .pill{border:1px solid #0003}
 .tx{margin-left:8px;background:#ffffff26;color:#fff;padding:6px 10px;border-radius:10px;font:700 14px Poppins}
 .fd img.pic{width:100%;border-radius:12px;display:block;background:#dde;min-height:120px;object-fit:cover}
@@ -952,7 +952,7 @@ async function boot(){
 
 let TXT=1,PHB=null;try{const v=localStorage.getItem("bw_txt");if(v!==null)TXT=+v||0}catch(e){}
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-function applyTxt(){const b=document.body;b.classList.toggle("big",TXT===1);b.classList.toggle("xl",TXT===2);b.classList.add("hc")}
+function applyTxt(){const b=document.body;b.classList.toggle("tbig",TXT===1);b.classList.toggle("xl",TXT===2);b.classList.add("hc")}
 const MYID=()=>ROLE==="staff"&&MYSTAFF?MYSTAFF.id:ROLE;
 function streakOf_(st){
   const days=rangeDays(60).slice().reverse();let n=0;
