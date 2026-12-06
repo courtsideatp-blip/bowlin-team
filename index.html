@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bowlin Team Hub</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bowlin">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#303030">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--aqua:#51F1E3;--char:#303030;--teal:#00B3A6;--red:#FF3131;--bg:#F2F6F6;--card:#fff;--ink:#1d2327;--mute:#6b7780;--line:#e1e8e8;--ok:#14a05a;--warn:#e89b0c;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Poppins,system-ui,sans-serif;font-size:15px}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,h3{margin:0;font-family:'Archivo Black',Poppins,sans-serif;letter-spacing:.2px}
+.top{background:var(--char);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 12px;position:sticky;top:0;z-index:20}
+.top .row{display:flex;align-items:center;gap:10px}
+.top img{height:34px;border-radius:6px;display:block}
+.top .who{margin-left:auto;text-align:right;font-size:12px;color:#cfe;line-height:1.25}
+.top .who b{color:var(--aqua);font-size:14px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 0 0;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:0;background:#444;color:#ddd;padding:8px 14px;border-radius:99px;font:600 13px Poppins;cursor:pointer}
+.tab.on{background:var(--aqua);color:#102}
+main{max-width:860px;margin:0 auto;padding:14px}
+.card{background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:12px;box-shadow:0 1px 3px #0001}
+.card h3{font-size:16px;margin-bottom:8px}
+.sub{color:var(--mute);font-size:12.5px}
+.grid{display:grid;gap:10px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(2,1fr)}
+@media(min-width:640px){.g4{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--card);border-radius:14px;padding:12px;text-align:center;box-shadow:0 1px 3px #0001}
+.stat b{display:block;font:400 26px 'Archivo Black';color:var(--char)}
+.stat span{font-size:11.5px;color:var(--mute)}
+.stat.bad b{color:var(--red)}.stat.good b{color:var(--teal)}
+button,.btn{font:600 14px Poppins;border:0;border-radius:12px;padding:11px 16px;background:var(--char);color:#fff;cursor:pointer}
+button.aq,.btn.aq{background:var(--aqua);color:#102}
+button.rd{background:var(--red)}button.gh{background:#e8eeee;color:var(--ink)}button.sm{padding:7px 11px;font-size:12.5px;border-radius:9px}
+button:disabled{opacity:.45}
+.big{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;padding:22px 12px;border-radius:20px;background:var(--teal);color:#fff;font:400 20px 'Archivo Black';text-align:center;cursor:pointer}
+.big small{font:500 13px Poppins;opacity:.9}
+.big.dim{background:#9aa}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;background:#e8eeee;color:#333;white-space:nowrap}
+.pill.ok{background:#d9f5e6;color:#0b7a42}.pill.late{background:#fff0d1;color:#8a5a00}.pill.no{background:#ffe0e0;color:#b00}.pill.leave{background:#e3e6ff;color:#3340a8}.pill.wait{background:#eee;color:#666}
+.list>div{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.list>div:last-child{border-bottom:0}
+.av{width:44px;height:44px;border-radius:12px;background:var(--char);color:var(--aqua);display:flex;align-items:center;justify-content:center;font:400 18px 'Archivo Black';flex:0 0 44px;overflow:hidden;cursor:pointer}
+.av img{width:100%;height:100%;object-fit:cover}
+.grow{flex:1;min-width:0}.grow b{display:block;font-size:14px}
+.slots{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.slot{border:2px solid var(--line);background:#fff;border-radius:12px;padding:6px 10px;font:600 12.5px Poppins;color:var(--ink);cursor:pointer;text-align:center;min-width:64px}
+.slot.done{border-color:var(--ok);background:#e9f9f0;color:#0b7a42}
+.slot.open{border-color:var(--teal);background:#e6fbf9}
+.slot.late{border-color:var(--warn);background:#fff7e3}
+.slot.miss{border-color:var(--red);background:#fff0f0;color:#b00}
+.slot.up{opacity:.55;cursor:default}
+.slot small{display:block;font-weight:500;font-size:10.5px;color:var(--mute)}
+.moods{display:flex;gap:8px;justify-content:space-between;margin:6px 0 10px}
+.moods button{flex:1;font-size:26px;padding:8px 0;background:#eef3f3;border-radius:14px}
+.moods button.on{background:var(--aqua);transform:scale(1.06)}
+input[type=text],input[type=number],input[type=time],input[type=date],select,textarea{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font:500 14px Poppins;background:#fff;color:var(--ink)}
+textarea{min-height:70px}
+label.f{display:block;font-size:12px;font-weight:600;color:var(--mute);margin:8px 0 3px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:7px 12px;border-radius:99px;background:#eef3f3;font:600 12.5px Poppins;cursor:pointer;border:2px solid transparent}
+.chip.on{background:#d9fbf7;border-color:var(--teal)}
+.modal{position:fixed;inset:0;background:#000a;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:700px){.modal{align-items:center}}
+.sheet{background:#fff;border-radius:22px 22px 0 0;width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.sheet{border-radius:22px}}
+.sheet img.full{width:100%;border-radius:12px;display:block;margin:8px 0}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--char);color:#fff;padding:11px 18px;border-radius:99px;font-weight:600;z-index:90;max-width:90vw;text-align:center}
+.bottom{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:30}
+.bottom button{flex:1;background:none;color:var(--mute);font:600 11.5px Poppins;padding:6px 0;border-radius:10px}
+.bottom button span{display:block;font-size:22px}
+.bottom button.on{color:var(--teal);background:#e6fbf9}
+.banner{border-radius:14px;padding:12px 14px;margin-bottom:12px;font-weight:600;font-size:13.5px}
+.banner.g{background:#d9f5e6;color:#0b7a42}.banner.y{background:#fff0d1;color:#7a5200}.banner.r{background:#ffe0e0;color:#a00}.banner.b{background:#e3e6ff;color:#3340a8}
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+@media(min-width:640px){.gal{grid-template-columns:repeat(5,1fr)}}
+.gal .ph{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#ddd;cursor:pointer}
+.gal img{width:100%;height:100%;object-fit:cover}
+.gal .ph i{position:absolute;left:3px;bottom:3px;right:3px;font:600 9.5px Poppins;color:#fff;background:#000a;padding:2px 5px;border-radius:6px;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gal .ph em{position:absolute;right:3px;top:3px;background:var(--red);color:#fff;border-radius:99px;font:700 10px Poppins;padding:1px 6px;font-style:normal}
+.gal .ph em.s{background:var(--teal)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{font-size:11px;color:var(--mute);text-align:left;padding:6px 4px;border-bottom:2px solid var(--line)}
+td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+.bar{height:8px;background:#e8eeee;border-radius:9px;overflow:hidden;min-width:50px}.bar i{display:block;height:100%;background:var(--teal)}
+.dots{display:flex;gap:4px;flex-wrap:wrap}.dots u{width:14px;height:14px;border-radius:4px;background:#dde;display:block}
+.dots u.p{background:var(--ok)}.dots u.l{background:var(--warn)}.dots u.a{background:var(--red)}.dots u.v{background:#7b86e8}.dots u.c{background:#cfd8dc}.dots u.n{background:#eef}
+.seg{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap}
+.hide{display:none!important}
+.te{font-size:11.5px;color:var(--mute)}
+.warn{color:#b00;font-weight:600}
+.cal{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.day{border:2px solid var(--line);border-radius:12px;padding:8px 10px;background:#fff;text-align:left;font:500 12.5px Poppins;color:var(--ink);cursor:pointer;width:100%}
+.day b{display:block;font-size:13.5px}
+.day.free{border-color:#bfeee9;background:#f0fdfc}
+.day.full{background:#f3f3f3;color:#999;cursor:not-allowed}
+.day.mine{border-color:var(--ok);background:#e9f9f0}
+.day.pend{border-color:var(--warn);background:#fff7e3}
+.day.block{background:#f6eaea;color:#a55;cursor:not-allowed}
+.who-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.who-grid button{padding:16px 8px;font-size:15px;background:#fff;color:var(--ink);border:2px solid var(--line);text-align:center;border-radius:14px}
+.who-grid button small{display:block;font-weight:500;color:var(--mute);font-size:11px}
+.spin{display:inline-block;width:16px;height:16px;border:3px solid #fff5;border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+body.big{zoom:1.12}body.xl{zoom:1.28}
+body.hc .sub{color:#2b2f33}body.hc .card{border:1.5px solid #b9c4c4}body.hc label.f{color:#2b2f33}body.hc .pill{border:1px solid #0003}
+.tx{margin-left:8px;background:#ffffff26;color:#fff;padding:6px 10px;border-radius:10px;font:700 14px Poppins}
+.fd img.pic{width:100%;border-radius:12px;display:block;background:#dde;min-height:120px;object-fit:cover}
+.lk{background:#eef3f3;color:var(--ink);padding:7px 13px;border-radius:99px;font-size:15px}.lk.on{background:#ffe3e3;color:#b00}
+
+.hero{margin:-14px -14px 12px;padding:18px 16px 16px;background:linear-gradient(170deg,#303030 55%,#1f1f1f);color:#fff;border-radius:0 0 32px 32px}
+.hrow{display:flex;align-items:center;gap:16px}
+.ring{position:relative;width:104px;height:104px;flex:none}
+.rn{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.rn b{font:400 28px 'Archivo Black'}.rn span{font:500 10px Poppins;color:#c9d3d3}
+.lv{font:600 11px Poppins;color:var(--aqua)}
+.gr{font:400 21px/1.2 'Archivo Black';margin-top:4px}
+.gs{font-size:12px;color:#c9d3d3;margin-top:4px}
+.hchips{margin-top:14px}.chip{display:inline-block;background:#ffffff1f;padding:7px 12px;border-radius:99px;font:700 13px Poppins}
+.tip{margin-top:12px;font-size:12.5px;color:#d7e3e3}
+.bento{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bento>*{grid-column:span 2;margin-bottom:0!important;min-width:0}
+.bento>div[style*="height:12px"]{display:none}
+.bento>.card{border-radius:22px}
+.card.dk{background:var(--char);color:#fff}.dk h3{color:#fff}.dk .sub{color:#c9d3d3}.dk .list>div{border-color:#444}
+.bento>.big{border-radius:26px;background:var(--aqua);color:var(--char);padding:26px 12px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="layer"></div>
+<script>
+(function(){var q=new URLSearchParams(location.search),k=q.get("k")||"",p=q.get("p")||"",c=q.get("c")||"";
+try{if(k)localStorage.setItem("bw_k",k);else k=localStorage.getItem("bw_k")||"";}catch(e){}
+window.__BOOT={p:p,k:k,c:c};
+try{var m={name:"Bowlin Team Hub",short_name:"Bowlin",start_url:location.href,scope:location.origin+location.pathname.replace(/[^\/]*$/,""),display:"standalone",background_color:"#303030",theme_color:"#303030",icons:[{src:location.origin+location.pathname.replace(/[^\/]*$/,"")+"icon-192.png",sizes:"192x192",type:"image/png",purpose:"any"},{src:location.origin+location.pathname.replace(/[^\/]*$/,"")+"icon-512.png",sizes:"512x512",type:"image/png",purpose:"any"}]};
+var l=document.createElement("link");l.rel="manifest";l.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:"application/manifest+json"}));document.head.appendChild(l);}catch(e){}
+})();
+</script>
+<script>
+"use strict";
+const LOGO="data:image/png;base64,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";
+const TZ="Asia/Kolkata";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+
+/* ---------- time ---------- */
+let SKEW=0, CLOCK_BAD=false;
+const now=()=>Date.now()+SKEW;
+const dayOf=ts=>new Intl.DateTimeFormat("en-CA",{timeZone:TZ}).format(ts);
+const fmtT=ts=>new Intl.DateTimeFormat("en-IN",{timeZone:TZ,hour:"numeric",minute:"2-digit",hour12:true}).format(ts).toUpperCase();
+const fmtFull=ts=>new Intl.DateTimeFormat("en-IN",{timeZone:TZ,day:"2-digit",month:"short",year:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true}).format(ts).toUpperCase();
+const minsOf=ts=>{const p=new Intl.DateTimeFormat("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(ts);return (+p.find(x=>x.type==="hour").value)*60+(+p.find(x=>x.type==="minute").value)};
+const hm=t=>{const a=String(t||"").split(":");return (+a[0])*60+(+a[1]||0)};
+const t12=t=>{const m=hm(t);const h=Math.floor(m/60);return ((h+11)%12+1)+":"+pad(m%60)+(h<12?" AM":" PM")};
+const dow=k=>new Date(k+"T12:00:00Z").getUTCDay();
+const addD=(k,n)=>new Date(Date.parse(k+"T12:00:00Z")+n*864e5).toISOString().slice(0,10);
+const wkStart=k=>addD(k,-((dow(k)+6)%7));
+const dLabel=k=>new Intl.DateTimeFormat("en-IN",{timeZone:"UTC",weekday:"short",day:"numeric",month:"short"}).format(new Date(k+"T12:00:00Z"));
+const DOWN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+/* ---------- defaults ---------- */
+const ROLES={mgmt:"Management",tech:"Technician",gaming:"Gaming floor",foodfloor:"Café floor",kitchen:"Kitchen",baker:"Bakeside",juice:"Juice counter",house:"Housekeeping",dish:"Dishwashing",security:"Security"};
+const S0=(id,name,role,title,start)=>({id,name,role,title,start,active:true});
+const DEFAULT_CFG={
+  v:1,salt:"hub1",closed:{foodfloor:[1],kitchen:[1],dish:[1]},
+  staff:[],
+  tasks:[
+    {id:"washroom",name:"Washrooms",icon:"🚻",roles:["house"],times:["11:00","14:00","16:00","18:00","20:00","22:30"],items:["Floor dry, no water","Soap and tissue filled","Dustbin emptied","No bad smell"]},
+    {id:"kitchen",name:"Kitchen",icon:"🍳",roles:["kitchen"],times:["11:00","16:00","22:45"],items:["Counters and stove wiped","Floor clean and dry","Bins covered","Only veg items stored"]},
+    {id:"bakeside",name:"Bakeside counter",icon:"🧁",roles:["baker"],times:["11:00","17:00","22:45"],items:["Display clean, prices labelled","Old items checked","UPI and review QR at counter"]},
+    {id:"cafe",name:"Café floor and tables",icon:"🍽️",roles:["foodfloor"],times:["11:00","17:00","21:00"],items:["Tables wiped","Floor clean","Bins not overflowing"]},
+    {id:"lanes",name:"Lanes and approaches",icon:"🎳",roles:["tech","gaming"],times:["11:00","17:00"],items:["Approaches dry, no dust","Ball returns wiped","Scoring screens on","House balls on racks"]},
+    {id:"arcade",name:"Arcade and cricket sim",icon:"🕹️",roles:["gaming"],times:["11:00","17:00","21:00"],items:["Machines and screens wiped","No error screens","Floor clear"]},
+    {id:"entrance",name:"Entrance and glass doors",icon:"🚪",roles:["house","security"],times:["11:00","18:00"],items:["Glass clean","Floor swept","Lights on"]},
+    {id:"closing",name:"Closing round",icon:"🔒",roles:["mgmt"],times:["23:00"],items:["Shoes sprayed and counted","Kitchen gas off","Machines switched off","Doors and CCTV checked with watchman"]}
+  ],
+  leave:{caps:{mgmt:1,tech:1,gaming:2,foodfloor:1,kitchen:1,baker:1,juice:1,house:1,dish:1,security:1},minNotice:1,maxPerWeek:1,blackout:["2026-12-31"]},
+  rules:{maxAgeMin:10,graceMin:10,requireCode:false}
+};
+const MOODS=["😞","😕","😐","🙂","😀"];
+const KTAGS=["🙌 Great teamwork","🧹 Spotless work","😊 Great with customers","💪 Went the extra mile","🎳 Taught a customer well"];
+
+/* ---------- state ---------- */
+const S={cfg:DEFAULT_CFG,checkins:[],tasklogs:[],slotsdone:[],myLeave:[],leave:[],kudos:[],moods:[],links:null};
+let ROLE="boot",MYSTAFF=null,TAB="home",SUBTAB={},DAYS=14,ERR="";
+const BOOT=window.__BOOT||{};
+const AUTH={k:BOOT.k||"",code:""};
+
+/* ---------- server calls (Google Apps Script) ---------- */
+const API_URL="https://script.google.com/macros/s/AKfycbyQl0zqN6bX4GX57KrA2YdvSKVdjW6BZUuCJaftNOLVTuF8crYUmmD35qaVEE1jZnA3/exec";
+function api(op,args){
+  return fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({op:op,auth:AUTH,args:args||{}})})
+    .then(r=>r.json()).then(j=>{if(j&&j.ok)return j.r;throw new Error(j&&j.err?j.err:"ERR")});
+}
+const mergeCfg=c=>Object.assign({},DEFAULT_CFG,c,{leave:Object.assign({},DEFAULT_CFG.leave,c.leave),rules:Object.assign({},DEFAULT_CFG.rules,c.rules),closed:c.closed||DEFAULT_CFG.closed});
+let SYNCING=false;
+async function sync(){
+  if(SYNCING)return;SYNCING=true;
+  try{
+    const r=await api("sync",{days:DAYS});
+    SKEW=r.now-Date.now();CLOCK_BAD=Math.abs(SKEW)>120000;
+    S.cfg=mergeCfg(r.cfg);ROLE=r.role;ERR="";S.posts=r.posts||[];S.board=r.board||[];S.feed=r.feed||[];S.reviews=r.reviews||[];S.bookings=r.bookings;S.bookingsErr=r.bookingsErr||"";S.stars=r.stars||[];S.myPoints=r.myPoints||0;S.myBday=r.myBday||"";S.bdayToday=r.bdayToday||[];S.birthdays=r.birthdays||[];
+    if(r.role==="staff"){MYSTAFF=r.me;S.checkins=r.mine.checkins;S.tasklogs=r.mine.tasklogs;S.slotsdone=r.slotsdone;S.leave=r.leavecal;S.myLeave=r.mine.leave;S.kudos=r.mine.kudos;S.myCounts=r.myCounts||[];S.myProblems=r.myProblems||[];S.problemInbox=r.problemInbox||[];S.myVideos=r.myVideos||[]}
+    else{S.checkins=r.checkins;S.tasklogs=r.tasklogs;S.leave=r.leave;S.kudos=r.kudos;S.moods=r.moods||[];S.counts=r.counts||[];S.problems=r.problems||[];S.videos=r.videos||[]}
+  }catch(e){
+    const m=String(e&&e.message||e);
+    if(m.includes("AUTH")){if(BOOT.p==="dash"){ROLE="login";AUTH.code="";ERR="That code is not right."}else{ROLE="nolink"}}
+    else if(m.includes("LOCKED")){ERR="Too many tries. Wait 10 minutes."}
+    else ERR="No internet — trying again…";
+  }
+  SYNCING=false;render();
+}
+const gth=(id,w)=>`https:\/\/drive.google.com/thumbnail?id=${id}&sz=w${w}`;
+const th=d=>d&&d.fileId?gth(d.fileId,400):"";
+const fullImg=d=>d&&d.fileId?gth(d.fileId,1600):"";
+const blobB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(b)});
+const isClosed=(role,day)=>((S.cfg.closed||{})[role]||[]).includes(dow(day));
+const taskActive=(t,day)=>(t.roles&&t.roles.length)?t.roles.some(r=>!isClosed(r,day)):true;
+
+/* ---------- utils ---------- */
+function toast(m,ms=2600){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),ms)}
+const staffBy=id=>S.cfg.staff.find(s=>s.id===id);
+const activeStaff=()=>S.cfg.staff.filter(s=>s.active!==false);
+const initials=n=>String(n||"?").trim().slice(0,1).toUpperCase();
+function avatar(s,doc){return `<div class="av" ${doc?`data-act="photo" data-kind="${doc.kind}" data-id="${esc(doc.id)}"`:""}>${doc&&doc.fileId?`<img src="${th(doc)}" alt="">`:esc(initials(s&&s.name))}</div>`}
+function pill(t,c){return `<span class="pill ${c||""}">${esc(t)}</span>`}
+function codeFor(day){let h=0;const s=day+(S.cfg.salt||"x");for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return String(1000+(h%9000))}
+
+/* ---------- images ---------- */
+function hexOfBuf(b){return Array.from(new Uint8Array(b)).map(x=>pad(x.toString(16)).slice(-2)).join("")}
+async function sha256(file){try{const b=await file.arrayBuffer();const h=await crypto.subtle.digest("SHA-256",b);return hexOfBuf(h)}catch(e){return "n"+file.size+"-"+file.lastModified}}
+function exifMs(buf){
+  try{
+    const v=new DataView(buf);if(v.getUint16(0)!==0xFFD8)return null;let o=2;
+    while(o+4<v.byteLength){
+      const m=v.getUint16(o);if((m&0xFF00)!==0xFF00)break;const len=v.getUint16(o+2);
+      if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){
+        const t=o+10,le=v.getUint16(t)===0x4949,g16=x=>v.getUint16(x,le),g32=x=>v.getUint32(x,le);
+        const ifd=t+g32(t+4),n=g16(ifd);let ep=0;
+        for(let i=0;i<n;i++){const e=ifd+2+i*12;if(g16(e)===0x8769)ep=g32(e+8)}
+        if(!ep)return null;const ei=t+ep,k=g16(ei);
+        for(let i=0;i<k;i++){const e=ei+2+i*12,tag=g16(e);
+          if(tag===0x9003||tag===0x9004){const off=t+g32(e+8);let s="";for(let j=0;j<19;j++)s+=String.fromCharCode(v.getUint8(off+j));
+            const mm=s.match(/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)$/);if(mm){const ms=Date.parse(`${mm[1]}-${mm[2]}-${mm[3]}T${mm[4]}:${mm[5]}:${mm[6]}+05:30`);return isNaN(ms)?null:ms}}}
+        return null;
+      }
+      o+=2+len;
+    }
+  }catch(e){}
+  return null;
+}
+async function loadBitmap(file){
+  try{return await createImageBitmap(file,{imageOrientation:"from-image"})}catch(e){}
+  return await new Promise((res,rej)=>{const u=URL.createObjectURL(file);const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u});
+}
+function dHash(bm){
+  const c=document.createElement("canvas");c.width=9;c.height=8;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(bm,0,0,9,8);
+  const d=x.getImageData(0,0,9,8).data;const g=i=>d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;let bits="";
+  for(let r=0;r<8;r++)for(let q=0;q<8;q++)bits+=g(r*9+q)>g(r*9+q+1)?"1":"0";
+  let hx="";for(let i=0;i<64;i+=4)hx+=parseInt(bits.slice(i,i+4),2).toString(16);return hx;
+}
+function hdist(a,b){if(!a||!b||a.length!==b.length)return 99;let n=0;for(let i=0;i<a.length;i++){let x=parseInt(a[i],16)^parseInt(b[i],16);while(x){n+=x&1;x>>=1}}return n}
+function render2(bm,max,q,lines){
+  const sc=Math.min(1,max/Math.max(bm.width,bm.height));const w=Math.round(bm.width*sc),h=Math.round(bm.height*sc);
+  const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.drawImage(bm,0,0,w,h);
+  if(lines&&lines.length){const fs=Math.max(12,Math.round(w/34)),bh=fs*(lines.length)+fs*1.1;x.fillStyle="rgba(20,20,20,.72)";x.fillRect(0,h-bh,w,bh);
+    x.fillStyle="#51F1E3";x.fillRect(0,h-bh,fs*.35,bh);x.font=`600 ${fs}px Poppins,Arial,sans-serif`;x.textBaseline="top";
+    lines.forEach((l,i)=>{x.fillStyle=i===0?"#51F1E3":"#fff";x.fillText(l,fs*.9,h-bh+fs*.55+i*fs)});}
+  return new Promise(r=>c.toBlob(b=>r({blob:b,url:c.toDataURL("image/jpeg",q)}),"image/jpeg",q));
+}
+async function prepare(file,lines){
+  const bm=await loadBitmap(file);
+  const head=await file.slice(0,262144).arrayBuffer();
+  const [stamped,sha]=await Promise.all([render2(bm,1280,.78,lines),sha256(file)]);
+  return {blob:stamped.blob,preview:stamped.url,hash:dHash(bm),sha,exif:exifMs(head),lastMod:file.lastModified||0,w:bm.width,h:bm.height};
+}
+function checkPhoto(p,kind,staffId,pool){
+  const nowMs=now(),ref=p.exif||p.lastMod||0,ageMin=ref?(nowMs-ref)/60000:null;
+  const flags=[],errors=[];
+  if(ageMin==null){flags.push("no-time")}
+  else if(ageMin>S.cfg.rules.maxAgeMin){errors.push(`This photo is ${Math.round(ageMin)} minutes old. Please take a NEW photo now with the camera.`)}
+  else if(ageMin<-5){flags.push("future-time")}
+  if(!p.exif)flags.push("no-exif");
+  for(const d of pool){
+    if(!d.hash)continue;
+    if(d.sha&&d.sha===p.sha){errors.push("This exact photo was already sent before. Take a fresh photo.");break}
+    if(hdist(d.hash,p.hash)<=2&&d.staffId===staffId&&d.kind===kind){errors.push("This looks the same as an earlier photo. Take a fresh photo.");break}
+    if(hdist(d.hash,p.hash)<=2)flags.push("similar-to-other");
+  }
+  if(CLOCK_BAD)flags.push("clock-off");
+  return {flags:[...new Set(flags)],errors,ageMin};
+}
+
+/* ---------- leave logic (screen hints; the server enforces the real rules) ---------- */
+const activeLeaves=()=>S.leave.filter(l=>l.status==="pending"||l.status==="approved");
+const myLeaveOn=(sid,day)=>S.leave.find(l=>l.staffId===sid&&l.status==="approved"&&(l.dates||[]).includes(day));
+function groupOff(role,day,exceptId){return activeLeaves().filter(l=>l.role===role&&(l.dates||[]).includes(day)&&l.id!==exceptId&&l.type!=="special")}
+function validateOff(st,day){
+  const L=S.cfg.leave,t=dayOf(now());
+  if(day<addD(t,L.minNotice))return `Please ask at least ${L.minNotice} day before.`;
+  if(((S.cfg.closed||{})[st.role]||[]).length)return "Your weekly off is Monday (restaurant closed). For any other day use Emergency leave.";
+  const d=dow(day);if(d<1||d>4)return "Offs are only Monday to Thursday. Friday, Saturday and Sunday are busy days.";
+  if((L.blackout||[]).includes(day))return "No offs on this day (special event).";
+  if(activeLeaves().some(l=>l.staffId===st.id&&(l.dates||[]).includes(day)))return "You already have leave on this day.";
+  const ws=wkStart(day);
+  if(activeLeaves().filter(l=>l.staffId===st.id&&l.type==="off"&&wkStart(l.dates[0])===ws).length>=(L.maxPerWeek||1))return "You already have your weekly off in this week.";
+  const cap=(L.caps||{})[st.role]??1;
+  if(groupOff(st.role,day).length>=cap)return "Someone from your team is already off this day. Please pick another day.";
+  return null;
+}
+async function requestOff(st,day,reason){
+  const err=validateOff(st,day);if(err){toast(err,4200);return false}
+  try{const r=await api("requestOff",{day,reason});if(!r.ok){toast(r.error,4500);await sync();return false}await sync();return true}
+  catch(e){toast("No internet. Try again.");return false}
+}
+
+/* ---------- derived stats ---------- */
+function tasksFor(st){return S.cfg.tasks.filter(t=>(t.staff&&t.staff.length)?t.staff.includes(st.id):t.roles.includes(st.role))}
+function slotState(task,slot,day,log){
+  const n=now(),today=dayOf(n);
+  if(log)return log.lateMin>0?"done-late":"done";
+  if(day<today)return "miss";
+  if(day>today)return "up";
+  const m=minsOf(n),t=hm(slot);
+  if(m<t-30)return "up";
+  if(m<=t+90)return "open";
+  return "late";
+}
+function rangeDays(n){const t=dayOf(now()),a=[];for(let i=n-1;i>=0;i--)a.push(addD(t,-i));return a}
+function staffStats(st,n){
+  const days=rangeDays(n),today=days[days.length-1];let exp=0,pres=0,ontime=0,late=0,lateSum=0,leave=0;const strip=[];
+  for(const d of days){
+    const ci=S.checkins.find(c=>c.staffId===st.id&&c.day===d);
+    const lv=myLeaveOn(st.id,d);
+    if(isClosed(st.role,d)&&!ci){strip.push("c");continue}
+    if(lv&&!ci){leave++;strip.push("v");continue}
+    if(d===today&&!ci){strip.push("n");continue}
+    exp++;
+    if(ci){pres++;if((ci.lateMin||0)>S.cfg.rules.graceMin){late++;lateSum+=ci.lateMin;strip.push("l")}else{ontime++;strip.push("p")}}else strip.push("a");
+  }
+  const att=exp?pres/exp:1,pun=pres?ontime/pres:1;
+  const tasks=S.tasklogs.filter(t=>t.staffId===st.id&&days.includes(t.day)).length;
+  const kud=S.kudos.filter(k=>k.toId===st.id&&days.includes(k.day)).length;
+  const flags=[...S.checkins,...S.tasklogs].filter(d=>d.staffId===st.id&&days.includes(d.day)&&(d.flags||[]).some(f=>f==="similar-to-other"||f==="clock-off")).length;
+  return {exp,pres,ontime,late,avgLate:late?Math.round(lateSum/late):0,leave,strip,att,pun,tasks,kud,flags,score:Math.round(100*(.5*att+.5*pun))};
+}
+const flagText={"no-exif":"No camera data","no-time":"No photo time","similar-to-other":"Looks like another photo","clock-off":"Phone clock off","future-time":"Odd photo time","late-slot":"Late"};
+function flagPills(d){return (d.flags||[]).filter(f=>f!=="no-exif"&&f!=="late-slot").map(f=>pill("⚠ "+(flagText[f]||f),"late")).join(" ")}
+function dupFlag(d){ // owner-side duplicate scan across loaded photos
+  const all=[...S.checkins,...S.tasklogs];
+  return all.some(o=>o.id!==d.id&&o.hash&&d.hash&&(o.sha===d.sha||(hdist(o.hash,d.hash)<=2&&o.staffId===d.staffId&&o.kind===d.kind)))
+}
+const moodList=()=>S.moods;
+const allPhotos=()=>[...S.checkins,...S.tasklogs].sort((a,b)=>b.ts-a.ts);
+
+/* ---------- capture flow ---------- */
+let CAP=null; // current capture context
+function openSheet(html){$("#layer").innerHTML=`<div class="modal" data-act="closeSheet"><div class="sheet" data-stop="1">${html}</div></div>`}
+function closeSheet(){$("#layer").innerHTML="";CAP=null}
+function stampLines(st,label){return ["BOWLIN · "+st.name,fmtFull(now()),label+(CLOCK_BAD?" · CLOCK?":"")]}
+function startCapture(ctx){
+  CAP=ctx;
+  const items=ctx.items||[];
+  openSheet(`<h3>${esc(ctx.title)}</h3><div class="sub">${esc(ctx.sub||"")}</div>
+  ${items.length?`<label class="f">Tick each job you finished ✔</label>${items.map((t,i)=>`<label style="display:flex;gap:10px;align-items:center;padding:7px 0;font-weight:500"><input type="checkbox" class="ck" data-i="${i}" style="width:22px;height:22px">${esc(t)}</label>`).join("")}`:""}
+  ${ctx.kind==="checkin"?`<label class="f">How are you today? · ఈ రోజు ఎలా ఉన్నారు?</label><div class="moods">${MOODS.map((m,i)=>`<button data-act="mood" data-v="${i+1}">${m}</button>`).join("")}</div>
+  <label class="f">Anything you need from the owner? (private, optional)</label><input type="text" id="note" maxlength="140" placeholder="Type here…">`:""}
+  ${S.cfg.rules.requireCode&&ctx.kind==="checkin"?`<label class="f">Code on the entrance board · బోర్డు కోడ్</label><input type="number" id="codeIn" inputmode="numeric" placeholder="4 digits">`:""}
+  ${photoGuide(ctx.kind)}<label class="big" style="margin-top:14px;cursor:pointer">${ctx.kind==="checkin"?"🤳 Take selfie now":"📸 Take photo now"}<small>ఫోటో తీయండి — camera opens</small>
+    <input type="file" id="fileIn" accept="image/${"*"}" capture="${ctx.kind==="checkin"?"user":"environment"}" style="display:none"></label>
+  <div id="capOut"></div>
+  <button class="gh" style="width:100%;margin-top:10px" data-act="closeSheet">Cancel</button>`);
+  $("#fileIn").onchange=onFile;
+}
+function photoGuide(kind){
+  const box='display:flex;gap:14px;align-items:center;background:#fff;border:2px solid #d9dedc;border-radius:14px;padding:12px;margin-top:12px';
+  const tx='font-size:14px;line-height:1.4;color:#303030';
+  if(kind==="checkin")return `<div style="${box}"><svg viewBox="0 0 120 150" width="110" height="138" aria-label="Example selfie next to the bowling pin" style="flex:none"><rect x="2" y="2" width="116" height="146" rx="14" fill="#eef7f6" stroke="#303030" stroke-width="3"/><path d="M12 146 Q12 92 44 92 Q76 92 76 146Z" fill="#00B3A6"/><circle cx="44" cy="62" r="20" fill="#f1c9a5"/><circle cx="37" cy="59" r="2.5" fill="#303030"/><circle cx="51" cy="59" r="2.5" fill="#303030"/><path d="M36 69 Q44 77 52 69" fill="none" stroke="#303030" stroke-width="2.5"/><path d="M99 36 Q91 36 93 50 Q97 62 93 78 Q85 98 89 126 L89 146 L109 146 L109 126 Q113 98 105 78 Q101 62 105 50 Q107 36 99 36Z" fill="#fff" stroke="#303030" stroke-width="3"/><rect x="93" y="60" width="12" height="5" fill="#FF3131"/></svg><div style="${tx}"><b>Selfie with the bowling pin</b><br>1. Stand next to the pin at the entrance.<br>2. Hold the phone at face height.<br>3. Your face and the pin must both show. Good light.<br><span style="color:#00776f">ముఖం, పిన్ రెండూ కనిపించాలి</span></div></div>`;
+  return `<div style="${box}"><svg viewBox="0 0 120 150" width="110" height="138" aria-label="Example job photo" style="flex:none"><rect x="2" y="2" width="116" height="146" rx="14" fill="#eef7f6" stroke="#303030" stroke-width="3"/><rect x="14" y="30" width="92" height="86" rx="6" fill="#fff" stroke="#00B3A6" stroke-width="3" stroke-dasharray="8 6"/><rect x="24" y="84" width="72" height="22" fill="#e1c699"/><path d="M42 62 L54 76 L80 46" fill="none" stroke="#00B3A6" stroke-width="7"/></svg><div style="${tx}"><b>Job photo</b><br>1. Finish the job and tick the list first.<br>2. Step back so the whole area is in the photo.<br>3. Keep it clear and bright.<br><span style="color:#00776f">పని అయ్యాక, మొత్తం ప్రాంతం కనిపించేలా ఫోటో</span></div></div>`;
+}
+async function onFile(ev){
+  const f=ev.target.files&&ev.target.files[0];if(!f||!CAP)return;
+  const out=$("#capOut");out.innerHTML=`<div class="banner b" style="margin-top:12px"><span class="spin" style="border-color:#3340a855;border-top-color:#3340a8"></span> Checking photo…</div>`;
+  try{
+    const ctx=CAP;const st=ctx.staff;
+    const items=ctx.items||[];
+    if(items.length&&![...document.querySelectorAll(".ck")].every(c=>c.checked)){out.innerHTML=`<div class="banner y" style="margin-top:12px">Please tick every job first, then take the photo.</div>`;return}
+    if(ctx.kind==="checkin"&&S.cfg.rules.requireCode){const v=($("#codeIn")||{}).value;if(v!==codeFor(dayOf(now()))){out.innerHTML=`<div class="banner r" style="margin-top:12px">Wrong board code. Read the code on the entrance board.</div>`;return}}
+    const p=await prepare(f,stampLines(st,ctx.stamp));
+    const pool=[...S.checkins,...S.tasklogs];
+    const chk=checkPhoto(p,ctx.kind,st.id,pool);
+    ctx.p=p;ctx.chk=chk;
+    out.innerHTML=`<img class="full" src="${p.preview}" alt="">
+      ${chk.errors.length?chk.errors.map(e=>`<div class="banner r">${esc(e)}</div>`).join("")+`<div class="sub">Tap "Take photo now" again.</div>`:`<div class="banner g">✔ Photo looks fresh</div><button class="aq" style="width:100%;font-size:16px;padding:14px" data-act="send">Send ✔ · పంపండి</button><button class="gh" style="width:100%;margin-top:8px" data-act="retake">↩ Retake photo · మళ్లీ తీయండి</button>`}`;
+  }catch(e){out.innerHTML=`<div class="banner r" style="margin-top:12px">Could not read this photo. Try again.</div>`}
+}
+let SENDING=false;
+async function sendCapture(btn){
+  const ctx=CAP;if(!ctx||!ctx.p||SENDING)return;SENDING=true;btn.disabled=true;btn.innerHTML=`<span class="spin"></span> Sending…`;
+  const out=$("#capOut");
+  try{
+    const {p,chk}=ctx;
+    const image=await blobB64(p.blob);
+    const r=await api("punch",{kind:ctx.kind,taskId:ctx.task&&ctx.task.id,slot:ctx.slot,items:ctx.items||[],image,hash:p.hash,sha:p.sha,exif:p.exif||0,lastMod:p.lastMod||0,ageMin:chk.ageMin==null?null:Math.round(chk.ageMin*10)/10,flags:chk.flags,mood:ctx.mood||0,note:(($("#note")||{}).value||"").trim(),code:($("#codeIn")||{}).value||"",device:(navigator.userAgent||"").slice(0,90)+"|"+screen.width+"x"+screen.height});
+    if(!r.ok){
+      if(r.dup){toast(r.error);closeSheet();await sync();SENDING=false;return}
+      out.innerHTML=`<div class="banner r">${esc(r.error)}</div><div class="sub">Tap "Take photo now" again.</div>`;
+      btn.disabled=false;btn.textContent="Send ✔ · పంపండి";SENDING=false;return;
+    }
+    toast(ctx.kind==="checkin"?(r.lateMin>S.cfg.rules.graceMin?`Checked in · ${r.lateMin} min late`:"Checked in on time 🎉"):"Sent ✔ Thank you!");
+    closeSheet();await sync();
+  }catch(e){toast("No internet. Check and try again.",4000);btn.disabled=false;btn.textContent="Send ✔ · పంపండి"}
+  SENDING=false;
+}
+
+/* ---------- views: staff ---------- */
+function staffApp(){
+  if(!MYSTAFF)return `${header("Bowlin","Loading…")}<main><div class="sub">Loading…</div></main>`;
+  const st=MYSTAFF,today=dayOf(now()),ci=S.checkins.find(c=>c.staffId===st.id&&c.day===today);
+  const lv=myLeaveOn(st.id,today);
+  let body="";
+  if(TAB==="home")body=staffHome(st,today,ci,lv);
+  else if(TAB==="leave")body=staffLeave(st);
+  else if(TAB==="team")body=staffTeam(st);else body=staffKudos(st);
+  return `${header("Hi "+esc(st.name)+" 👋",st.title||ROLES[st.role])}
+  <main>${CLOCK_BAD?`<div class="banner r">⚠ Your phone clock looks wrong. Please fix the date and time.</div>`:""}${body}</main>
+  <div class="bottom">
+   <button class="${TAB==="home"?"on":""}" data-act="tab" data-t="home"><span>🏠</span>Home</button>
+   <button class="${TAB==="team"?"on":""}" data-act="tab" data-t="team"><span>🎥</span>Team · టీమ్</button>
+   <button class="${TAB==="leave"?"on":""}" data-act="tab" data-t="leave"><span>🌴</span>Leave · సెలవు</button>
+   <button class="${TAB==="kudos"?"on":""}" data-act="tab" data-t="kudos"><span>👏</span>Thanks · ప్రశంస</button>
+  </div>`;
+}
+function header(title,sub,extra){return `<div class="top"><div class="row"><img src="${LOGO}" alt="Bowlin"><div class="who"><b>${title}</b><br>${esc(sub||"")}</div><button class="tx" data-act="txt">A+</button></div>${extra||""}</div>`}
+function staffHome(st,today,ci,lv){
+  const n=now(),startM=st.start?hm(st.start):null;
+  let h=greetCard(st)+'<div class="bento">';
+  if(lv)h+=`<div class="banner b">🌴 You are on approved leave today. Enjoy your day off!</div>`;
+  const stat=staffStats(st,14);
+  if(ci){
+    const late=(ci.lateMin||0)>S.cfg.rules.graceMin;
+    h+=`<div class="card" style="border:2px solid ${late?"var(--warn)":"var(--ok)"}"><div style="display:flex;gap:12px;align-items:center">${avatar(st,ci)}<div class="grow"><b style="font-size:16px">${late?"Checked in":"Checked in on time ✔"}</b><div class="sub">${fmtT(ci.ts)} · ${late?`${ci.lateMin} min after ${t12(st.start)}`:"Thank you! ధన్యవాదాలు"}</div></div></div></div>`;
+  }else if(!lv){
+    h+=`<div class="card"><h3>Good ${new Date(n).getHours?"day":"day"}!</h3><div class="sub">${st.start?`Your shift starts at ${t12(st.start)}. `:""}Take a photo of the entrance to mark your attendance.</div></div>
+    <div class="big" data-act="checkin">📸 Mark attendance<small>హాజరు వేయండి — entrance photo</small></div><div style="height:12px"></div>`;
+  }
+  const closedToday=isClosed(st.role,today);
+  if(closedToday&&!ci)h=`<div class="banner b">🍽️ The restaurant is closed on Mondays — it is your weekly off. Enjoy! 🌴</div>`+h.replace(/<div class="card"><h3>Good day![\s\S]*?<div style="height:12px"><\/div>/,"");
+  h+=noticeCards()+bookingsCard();
+  const tasks=closedToday?[]:tasksFor(st);
+  if(tasks.length){
+    h+=`<div class="card"><h3>Today's photo checks · ఫోటో చెక్</h3><div class="sub">Tap a time when it opens. One photo after you finish.</div>`;
+    for(const t of tasks){
+      h+=`<div style="margin-top:12px"><b>${t.icon||"🧽"} ${esc(t.name)}</b><div class="slots">`;
+      for(const sl of t.times){
+        const key=`${today}_${t.id}_${sl}`,own=S.tasklogs.find(x=>x.id===key),sd=own||S.slotsdone.find(x=>x.id===key);
+        const state=slotState(t,sl,today,sd);
+        const cls={done:"done","done-late":"late",open:"open",late:"late",up:"up",miss:"miss"}[state];
+        const lab=own?"✔ You":sd?"✔ Done":(state==="open"?"Do now":state==="late"?"Late — do now":"");
+        const attr=own?`data-act="photo" data-kind="task" data-id="${esc(own.id)}"`:(sd||state==="up")?`data-act="noop"`:`data-act="task" data-t="${esc(t.id)}" data-s="${esc(sl)}"`;
+        h+=`<button class="slot ${cls}" ${attr}>${t12(sl)}<small>${lab}</small></button>`;
+      }
+      h+=`</div></div>`;
+    }
+    h+=`</div>`;
+  }
+  h+=myCountsCard(st)+helpButtons()+problemInboxCard(st)+starCard()+reviewCard()+bdayCard(st);
+  h+=`<div class="card"><h3>My last 14 days</h3><div class="dots">${stat.strip.map(c=>`<u class="${c}"></u>`).join("")}</div>
+   <div class="sub" style="margin-top:8px"><span class="pill ok">on time</span> <span class="pill late">late</span> <span class="pill no">absent</span> <span class="pill leave">leave</span></div>
+   <div style="margin-top:10px">🎖 Thank-yous received: <b>${stat.kud}</b> · 🧹 Photos sent: <b>${stat.tasks}</b></div></div>
+  <div class="sub" style="text-align:center">This is your personal link. Please don't share it.</div>`;
+  h+='</div>';
+  return h;
+}
+function leaveCalendar(st){
+  const t=dayOf(now()),L=S.cfg.leave,days=[];
+  for(let i=0;i<28;i++){const d=addD(t,i+0);if(dow(d)>=1&&dow(d)<=4&&d>=addD(t,L.minNotice))days.push(d)}
+  return days.map(d=>{
+    const mine=activeLeaves().find(l=>l.staffId===st.id&&(l.dates||[]).includes(d));
+    const cap=(L.caps||{})[st.role]??1,taken=groupOff(st.role,d);
+    const block=(L.blackout||[]).includes(d);
+    let cls="free",sub="Free · tap to ask",act=`data-act="askoff" data-d="${d}"`;
+    if(mine){cls=mine.status==="approved"?"mine":"pend";sub=mine.status==="approved"?"✔ Approved (yours)":"⏳ Waiting (yours)";act=""}
+    else if(block){cls="block";sub="Event · no offs";act=""}
+    else if(taken.length>=cap){cls="full";sub="Team limit reached";act=""}
+    else if(wkStart(d)&&activeLeaves().filter(l=>l.staffId===st.id&&l.type==="off"&&wkStart(l.dates[0])===wkStart(d)).length>=(L.maxPerWeek||1)){cls="full";sub="You already have an off this week";act=""}
+    return `<button class="day ${cls}" ${act}><b>${dLabel(d)}</b>${esc(sub)}</button>`;
+  }).join("");
+}
+function staffLeave(st){
+  const mine=S.myLeave.filter(l=>l.staffId===st.id).sort((a,b)=>b.createdTs-a.createdTs).slice(0,8);
+  return `<div class="card"><h3>🌴 Take a day off · సెలవు</h3>
+  <div class="sub">Weekly off is Monday to Thursday only. Friday, Saturday and Sunday are busy days. Only ${ (S.cfg.leave.caps||{})[st.role]??1 } person from ${esc(ROLES[st.role])} can be off on the same day.</div>
+  <div class="cal" style="margin-top:10px">${leaveCalendar(st)}</div></div>
+  <div class="card"><h3>My requests</h3>${mine.length?`<div class="list">${mine.map(l=>`<div><div class="grow"><b>${l.type==="special"?"Emergency · ":""}${l.dates.length>1?dLabel(l.dates[0])+" → "+dLabel(l.dates[l.dates.length-1]):dLabel(l.dates[0])}</b><div class="sub">${esc(l.reason||"")}${l.note?" · "+esc(l.note):""}</div></div>
+   ${pill(l.status==="approved"?"Approved":l.status==="pending"?"Waiting":l.status==="declined"?"Declined":"Cancelled",l.status==="approved"?"ok":l.status==="pending"?"late":l.status==="declined"?"no":"wait")}
+   ${(l.status==="pending"||l.status==="approved")&&l.dates[l.dates.length-1]>=dayOf(now())?`<button class="gh sm" data-act="cancelLeave" data-id="${esc(l.id)}">Cancel</button>`:""}</div>`).join("")}</div>`:`<div class="sub">No requests yet.</div>`}</div>
+  <div class="card"><h3>🚑 Emergency leave</h3><div class="sub">Sickness or family emergency, including Fri–Sun. This goes to the owner only.</div><button class="gh" style="margin-top:8px" data-act="askSpecial">Ask for emergency leave</button></div>`;
+}
+function staffKudos(st){
+  const feed=S.kudos.filter(k=>k.toId===st.id).sort((a,b)=>b.ts-a.ts).slice(0,12);
+  return `<div class="card"><h3>👏 Say thank you · ప్రశంస</h3><div class="sub">Tell a colleague they did something great. They will see it.</div>
+  <label class="f">Who?</label><select id="kTo">${activeStaff().filter(s=>s.id!==st.id).map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</select>
+  <label class="f">For what?</label><div class="chips" id="kTags">${KTAGS.map((k,i)=>`<span class="chip ${i===0?"on":""}" data-act="ktag" data-i="${i}">${esc(k)}</span>`).join("")}</div>
+  <label class="f">A few words (optional)</label><input type="text" id="kTxt" maxlength="100">
+  <button class="aq" style="margin-top:12px;width:100%" data-act="sendKudos">Send 👏</button></div>
+  <div class="card"><h3>Thank-yous for you</h3>${feed.length?`<div class="list">${feed.map(k=>`<div><div class="grow"><b>From ${esc(k.fromName)}</b><div class="sub">${esc(k.tag)}${k.text?" · "+esc(k.text):""}</div></div><span class="te">${dLabel(k.day)}</span></div>`).join("")}</div>`:`<div class="sub">None yet. Keep shining!</div>`}</div>`;
+}
+
+/* ---------- views: admin (owner & manager) ---------- */
+const ADMIN_TABS_M=[["today","Today"],["videos","Videos"],["board","Notice board"],["clean","Cleanliness"],["team","Team"],["leave","Leave"],["photos","Photos"],["kudos","Thanks"]];
+const ADMIN_TABS_O=[...ADMIN_TABS_M,["well","Wellbeing"],["setup","Setup"]];
+function adminApp(){
+  const tabs=ROLE==="owner"?ADMIN_TABS_O:ADMIN_TABS_M;
+  if(!tabs.some(t=>t[0]===TAB))TAB="today";
+  const pend=S.leave.filter(l=>l.status==="pending").length,reqs=0;
+  const tabHtml=`<div class="tabs">${tabs.map(([k,l])=>`<button class="tab ${TAB===k?"on":""}" data-act="tab" data-t="${k}">${l}${k==="leave"&&pend?` · ${pend}`:""}${k==="setup"&&reqs?` · ${reqs}`:""}</button>`).join("")}</div>`;
+  const t={videos:adVideos,board:adBoard,today:adToday,clean:adClean,team:adTeam,leave:adLeave,photos:adPhotos,kudos:adKudos,well:adWell,setup:adSetup}[TAB];
+  const sw=ERR?`<div class="sub" style="text-align:center;margin-top:6px">${esc(ERR)}</div>`:"";
+  return `${header(ROLE==="owner"?"Owner view":"Manager view",fmtT(now())+" · "+dLabel(dayOf(now())),tabHtml)}<main>${TAB==="today"?bookingsCard()+bdayAdminCard():""}${TAB==="videos"?feedCard():""}${t()}${sw}</main>`;
+}
+function adToday(){
+  const today=dayOf(now()),n=now(),m=minsOf(n),grace=S.cfg.rules.graceMin;
+  const rows=activeStaff().map(s=>{
+    const ci=S.checkins.find(c=>c.staffId===s.id&&c.day===today),lv=myLeaveOn(s.id,today);
+    let st="wait",txt="Not yet";
+    if(ci){st=ci.lateMin>grace?"late":"ok";txt=ci.lateMin>grace?`Late ${ci.lateMin}m · ${fmtT(ci.ts)}`:`On time · ${fmtT(ci.ts)}`}
+    else if(isClosed(s.role,today)){st="leave";txt="Weekly off (Mon)"}
+    else if(lv){st="leave";txt="On leave"}
+    else if(s.start&&m>hm(s.start)+grace){st="no";txt=`Not in (${m-hm(s.start)}m late)`}
+    else if(!s.start){txt="—"}
+    return {s,ci,st,txt};
+  });
+  const exp=rows.filter(r=>r.st!=="leave").length,inn=rows.filter(r=>r.ci).length,late=rows.filter(r=>r.st==="late").length,away=rows.filter(r=>r.st==="no").length,onl=rows.filter(r=>r.st==="leave").length;
+  const slots=S.cfg.tasks.filter(t=>taskActive(t,today)).flatMap(t=>t.times.map(sl=>({t,sl,log:S.tasklogs.find(x=>x.id===`${today}_${t.id}_${sl}`)})));
+  const done=slots.filter(x=>x.log).length,missed=slots.filter(x=>!x.log&&m>hm(x.sl)+90).length;
+    const order={no:0,late:1,wait:2,ok:3,leave:4};
+  rows.sort((a,b)=>order[a.st]-order[b.st]||(a.s.start||"").localeCompare(b.s.start||""));
+  return adAlerts()+`<div class="grid g4" style="margin-bottom:12px">
+   <div class="stat good"><b>${inn}/${exp}</b><span>Checked in</span></div>
+   <div class="stat ${late?"bad":""}"><b>${late}</b><span>Late today</span></div>
+   <div class="stat ${away?"bad":""}"><b>${away}</b><span>Not in yet (past start)</span></div>
+   <div class="stat"><b>${onl}</b><span>On leave</span></div></div>
+  <div class="grid g2" style="margin-bottom:12px"><div class="stat good"><b>${done}/${slots.length}</b><span>Cleaning photos today</span></div><div class="stat ${missed?"bad":""}"><b>${missed}</b><span>Missed slots</span></div></div>
+  <div class="card"><div class="sub">Tap any photo to look closer. Reused or suspicious photos show ⚠ automatically. To have Claude inspect the photos for cleanliness, ask in your Bowlin chat: "review today's staff photos".</div></div>
+  ${S.cfg.rules.requireCode?`<div class="banner y">📋 Entrance board code today: <span style="font:400 22px 'Archivo Black'">${codeFor(today)}</span> — write it on the board at the entrance.</div>`:""}
+  <div class="card"><h3>Attendance</h3><div class="list">${rows.map(r=>`<div>${avatar(r.s,r.ci)}<div class="grow"><b>${esc(r.s.name)}</b><div class="sub">${esc(r.s.title||ROLES[r.s.role])}${r.s.start?" · starts "+t12(r.s.start):""}</div>${r.ci?`<div style="margin-top:3px">${flagPills(r.ci)}${r.ci.ai?pill("AI "+r.ci.ai.score+"/10",r.ci.ai.verdict==="pass"?"ok":"late"):""}${dupFlag(r.ci)?pill("⚠ Possible reused photo","no"):""}</div>`:""}</div>${pill(r.txt,r.st)}</div>`).join("")}</div></div>
+  <div class="card"><h3>Cleaning schedule today</h3>${S.cfg.tasks.filter(t=>taskActive(t,today)).map(t=>`<div style="margin-bottom:10px"><b>${t.icon||""} ${esc(t.name)}</b><div class="slots">${t.times.map(sl=>{const log=S.tasklogs.find(x=>x.id===`${today}_${t.id}_${sl}`);const s=slotState(t,sl,today,log);const cls=log?(log.lateMin>0?"late":"done"):(s==="late"?"miss":s==="open"?"open":"up");return `<button class="slot ${cls}" ${log?`data-act="photo" data-kind="task" data-id="${esc(log.id)}"`:'data-act="noop"'}>${t12(sl)}<small>${log?esc(log.name)+(log.ai?` · ${log.ai.score}/10`:""):s==="late"?"Missed":s==="open"?"Open":"Later"}</small></button>`}).join("")}</div></div>`).join("")}</div>`;
+}
+function adClean(){
+  const days=rangeDays(7),today=days[6],m=minsOf(now());
+  const stat=S.cfg.tasks.map(t=>{
+    let exp=0,done=0,scores=[];
+    for(const d of days)for(const sl of t.times){
+      if(!taskActive(t,d))continue;
+      const log=S.tasklogs.find(x=>x.id===`${d}_${t.id}_${sl}`);
+      if(d<today||m>=hm(sl)+90||log){exp++;if(log){done++;if(log.ai)scores.push(log.ai.score)}}
+    }
+    return {t,exp,done,avg:scores.length?scores.reduce((a,b)=>a+b,0)/scores.length:null};
+  });
+  const bad=S.tasklogs.filter(d=>days.includes(d.day)&&d.ai&&(d.ai.verdict!=="pass"||d.ai.score<=5)).sort((a,b)=>b.ts-a.ts).slice(0,12);
+  return `<div class="card"><h3>Last 7 days by area</h3>${stat.map(x=>`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><b>${x.t.icon||""} ${esc(x.t.name)}</b><span class="sub">${x.done}/${x.exp} photos${x.avg!=null?" · AI "+x.avg.toFixed(1)+"/10":""}</span></div><div class="bar"><i style="width:${x.exp?Math.round(100*x.done/x.exp):0}%;${x.exp&&x.done/x.exp<.7?"background:var(--red)":""}"></i></div></div>`).join("")}</div>
+  <div class="card"><h3>Needs attention</h3>${bad.length?`<div class="list">${bad.map(d=>`<div>${avatar({name:d.name},d)}<div class="grow"><b>${esc(d.taskName)} · ${dLabel(d.day)} ${t12(d.slot)}</b><div class="sub">${esc(d.name)} · ${esc((d.ai.issues||[]).join("; ")||d.ai.scene)}</div></div>${pill(d.ai.score+"/10","no")}</div>`).join("")}</div>`:`<div class="sub">Nothing flagged. Tap "Review photos with Claude" on Today to check new photos.</div>`}</div>`;
+}
+function adTeam(){
+  const n=SUBTAB.team||14;
+  const list=activeStaff().map(s=>({s,x:staffStats(s,n)})).sort((a,b)=>b.x.score-a.x.score);
+  return `<div class="seg">${[7,14,30].map(d=>`<button class="${n===d?"aq":"gh"} sm" data-act="sub" data-k="team" data-v="${d}">${d} days</button>`).join("")}</div>
+  <div class="card"><h3>Reliability (attendance + punctuality)</h3><div class="sub">Score = 50% days present + 50% on time. Days on approved leave don't count against anyone.</div>
+  <div style="overflow-x:auto"><table><tr><th>Name</th><th>Score</th><th>Present</th><th>On time</th><th>Avg late</th><th>Photos</th><th>👏</th></tr>
+  ${list.map(({s,x})=>`<tr data-act="staffDetail" data-id="${esc(s.id)}" style="cursor:pointer"><td><b>${esc(s.name)}</b><br><span class="te">${esc(ROLES[s.role])}</span></td><td><b style="color:${x.score>=90?"var(--ok)":x.score>=70?"var(--warn)":"var(--red)"}">${x.score}</b></td><td>${x.pres}/${x.exp}</td><td>${Math.round(x.pun*100)}%</td><td>${x.late?x.avgLate+"m":"–"}</td><td>${x.tasks}</td><td>${x.kud}</td></tr>`).join("")}</table></div>
+  <div class="sub" style="margin-top:8px">Tap a name for the day-by-day view. Use this to say thank you to the top people and to have a kind chat with anyone struggling.</div></div>`;
+}
+function adLeave(){
+  const t=dayOf(now()),pend=S.leave.filter(l=>l.status==="pending").sort((a,b)=>a.createdTs-b.createdTs);
+  const can=l=>ROLE==="owner"||(l.type!=="special"&&l.role!=="mgmt");
+  let cal="";
+  for(let i=0;i<28;i++){
+    const d=addD(t,i);if(dow(d)===0&&i>0)cal+=`<div style="height:6px"></div>`;
+    const off=activeLeaves().filter(l=>(l.dates||[]).includes(d));
+    if(!off.length&&!(S.cfg.leave.blackout||[]).includes(d))continue;
+    const b=(S.cfg.leave.blackout||[]).includes(d);
+    cal+=`<div style="padding:7px 0;border-bottom:1px solid var(--line)"><b>${dLabel(d)}</b> ${b?pill("Event · no offs","no"):""} ${off.map(l=>pill(l.name+(l.status==="pending"?" ⏳":"")+(l.type==="special"?" 🚑":""),l.status==="approved"?"leave":"late")).join(" ")}</div>`;
+  }
+  return `<div class="card"><h3>Waiting for a decision (${pend.length})</h3>${pend.length?pend.map(l=>{
+    const others=l.dates.flatMap(d=>activeLeaves().filter(o=>o.id!==l.id&&o.role===l.role&&(o.dates||[]).includes(d)).map(o=>o.name));
+    return `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><b>${esc(l.name)}</b> ${pill(ROLES[l.role]||"","wait")} ${l.type==="special"?pill("🚑 Emergency","no"):""}
+    <div>${l.dates.length>1?dLabel(l.dates[0])+" → "+dLabel(l.dates[l.dates.length-1]):dLabel(l.dates[0])}</div>
+    <div class="sub">${esc(l.reason||"No reason given")}</div>
+    ${others.length?`<div class="warn" style="font-size:12px">Same team also off: ${esc(others.join(", "))}</div>`:""}
+    <div style="margin-top:6px">${can(l)?`<button class="aq sm" data-act="decide" data-id="${esc(l.id)}" data-v="approved">Approve</button> <button class="gh sm" data-act="decide" data-id="${esc(l.id)}" data-v="declined">Decline</button>`:`<span class="sub">Only the owner can decide this one.</span>`}</div></div>`}).join(""):`<div class="sub">No pending requests 🎉</div>`}</div>
+  <div class="card"><h3>Who is off · next 4 weeks</h3>${cal||`<div class="sub">Nobody has asked for leave yet.</div>`}<div class="sub" style="margin-top:8px">⏳ waiting · 🚑 emergency. Offs are Monday–Thursday only. Technicians: 1 at a time.</div></div>`;
+}
+function photoCard(d){
+  const ai=d.ai;return `<div class="ph" data-act="photo" data-kind="${d.kind}" data-id="${esc(d.id)}"><img src="${th(d)}" loading="lazy" alt=""><i>${esc(d.name)} · ${fmtT(d.ts)}</i>${dupFlag(d)||(d.flags||[]).includes("similar-to-other")?`<em>⚠</em>`:ai?`<em class="s">${ai.score}</em>`:""}</div>`;
+}
+function adPhotos(){
+  const f=SUBTAB.photos||{day:dayOf(now()),kind:"all",staff:"all",flag:false};
+  let list=allPhotos().filter(d=>(f.day==="all"||d.day===f.day)&&(f.kind==="all"||(f.kind==="checkin"?d.kind==="checkin":d.taskId===f.kind))&&(f.staff==="all"||d.staffId===f.staff)&&(!f.flag||dupFlag(d)||(d.flags||[]).some(x=>x==="similar-to-other"||x==="clock-off")||(d.ai&&d.ai.verdict!=="pass")));
+  const days=[...new Set(allPhotos().map(d=>d.day))].sort().reverse();
+  return `<div class="card"><div class="grid g2"><div><label class="f">Day</label><select data-change="pf" data-k="day"><option value="all">All days</option>${days.map(d=>`<option value="${d}" ${f.day===d?"selected":""}>${dLabel(d)}</option>`).join("")}</select></div>
+  <div><label class="f">Type</label><select data-change="pf" data-k="kind"><option value="all">All</option><option value="checkin" ${f.kind==="checkin"?"selected":""}>Entrance check-in</option>${S.cfg.tasks.map(t=>`<option value="${t.id}" ${f.kind===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}</select></div>
+  <div><label class="f">Person</label><select data-change="pf" data-k="staff"><option value="all">Everyone</option>${S.cfg.staff.map(s=>`<option value="${esc(s.id)}" ${f.staff===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div>
+  <div><label class="f">Show</label><select data-change="pf" data-k="flag"><option value="">All photos</option><option value="1" ${f.flag?"selected":""}>Only to check ⚠</option></select></div></div></div>
+  <div class="gal">${list.slice(0,60).map(photoCard).join("")||`<div class="sub">No photos match.</div>`}</div>
+  ${list.length>60?`<div class="sub" style="margin-top:8px">Showing 60 of ${list.length}. Narrow the filters.</div>`:""}
+  <div style="margin-top:12px"><button class="gh" data-act="moreDays">Load more history (now ${DAYS} days)</button></div>`;
+}
+function adKudos(){
+  const feed=S.kudos.slice().sort((a,b)=>b.ts-a.ts).slice(0,30);
+  const week=rangeDays(7),cnt={};S.kudos.filter(k=>week.includes(k.day)).forEach(k=>cnt[k.toName]=(cnt[k.toName]||0)+1);
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  return `<div class="card"><h3>⭐ Most thanked this week</h3>${top.length?top.map(([n,c])=>`<div>${esc(n)} · <b>${c}</b> 👏</div>`).join(""):`<div class="sub">No thank-yous yet. Staff send them from the Thanks tab in their app.</div>`}</div>
+  <div class="card"><h3>Say thank you as ${ROLE==="owner"?"the owner":"the manager"}</h3><label class="f">Who?</label><select id="kTo">${activeStaff().map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</select>
+  <label class="f">For what?</label><div class="chips" id="kTags">${KTAGS.map((k,i)=>`<span class="chip ${i===0?"on":""}" data-act="ktag" data-i="${i}">${esc(k)}</span>`).join("")}</div>
+  <label class="f">A few words</label><input type="text" id="kTxt" maxlength="100"><button class="aq" style="margin-top:10px;width:100%" data-act="sendKudos">Send 👏</button></div>
+  <div class="card"><h3>All thank-yous</h3><div class="list">${feed.map(k=>`<div><div class="grow"><b>${esc(k.fromName)} → ${esc(k.toName)}</b><div class="sub">${esc(k.tag)}${k.text?" · "+esc(k.text):""}</div></div><span class="te">${dLabel(k.day)}</span></div>`).join("")||`<div class="sub">—</div>`}</div></div>`;
+}
+function adWell(){
+  const days=rangeDays(7);
+  const rows=activeStaff().map(s=>{const ms=moodList().filter(m=>m.staffId===s.id&&days.includes(m.day)).sort((a,b)=>a.ts-b.ts);const avg=ms.length?ms.reduce((a,b)=>a+b.mood,0)/ms.length:null;const lastTwoLow=ms.length>=2&&ms.slice(-2).every(m=>m.mood<=2);return {s,ms,avg,lastTwoLow}}).filter(r=>r.ms.length);
+  const notes=moodList().filter(m=>m.note).sort((a,b)=>b.ts-a.ts).slice(0,12);
+  return `<div class="card"><h3>Team mood · last 7 days</h3><div class="sub">Private to you. Staff pick a face when they check in. Use it to start a kind conversation, never to blame.</div>
+  ${rows.length?rows.sort((a,b)=>a.avg-b.avg).map(r=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)"><div class="grow"><b>${esc(r.s.name)}</b> ${r.lastTwoLow?pill("Low two days — have a chat","no"):""}</div><span style="font-size:20px">${r.ms.map(m=>MOODS[m.mood-1]).join("")}</span></div>`).join(""):`<div class="sub" style="margin-top:8px">No mood data yet.</div>`}</div>
+  <div class="card"><h3>"I need…" notes from staff</h3>${notes.length?`<div class="list">${notes.map(m=>`<div><div class="grow"><b>${esc(m.name)}</b><div class="sub">${esc(m.note)}</div></div><span class="te">${dLabel(m.day)}</span></div>`).join("")}</div>`:`<div class="sub">No notes yet.</div>`}</div>`;
+}
+/* setup */
+let DRAFT=null,LINKLOAD=false;
+async function loadLinks(){if(LINKLOAD)return;LINKLOAD=true;try{const r=await api("links");if(r.ok){S.links=r}}catch(e){}LINKLOAD=false;render()}
+function adSetup(){
+  if(!DRAFT)DRAFT=JSON.parse(JSON.stringify(S.cfg));
+  if(!S.links&&ROLE==="owner")loadLinks();
+  const c=DRAFT,L=S.links;
+  return `<div class="card"><h3>📲 Staff links</h3><div class="sub">Every person has their own link. Send it on WhatsApp — they just tap it and use it. No login, no app. Please don't post these in a group.</div>
+   ${L?L.links.map(x=>{const url=L.base+"?k="+x.k;const msg="Hi "+x.name+", this is your personal Bowlin staff link for attendance, cleaning photos and leave. Please keep it private: "+url;return `<div style="padding:8px 0;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b class="grow">${esc(x.name)}</b><a class="btn aq sm" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="https:\/\/wa.me/?text=${encodeURIComponent(msg)}">WhatsApp</a><button class="gh sm" data-act="showLink" data-u="${esc(url)}">Show</button><button class="gh sm" data-act="resetLink" data-id="${esc(x.staffId)}">Reset</button></div>`}).join(""):`<div class="sub" style="margin-top:8px">Loading links…</div>`}</div>
+  ${L?`<div class="card"><h3>🔑 Dashboard</h3><div class="sub">Dashboard link (owner and manager): </div><div style="word-break:break-all;font-weight:600;margin:4px 0 8px">${esc(L.base+"?p=dash")}</div>
+   <label class="f">Owner code (keep private)</label><input type="text" id="codeO" value="${esc(L.ownerCode)}">
+   <label class="f">Manager code (give to Chetri)</label><input type="text" id="codeM" value="${esc(L.managerCode)}">
+   <button class="gh" style="margin-top:10px" data-act="saveCodes">Save codes</button></div>`:""}
+  <div class="card"><h3>🍽️ Closed days (whole team has the day off)</h3><div class="sub">Restaurant is closed on Mondays. Juice and Bakeside stay open. Those teams don't need to punch in or send cleaning photos on closed days.</div>
+   ${["foodfloor","kitchen","dish","baker","juice"].map(r=>`<div style="margin-top:8px"><b style="font-size:13px">${esc(ROLES[r])}</b><div class="chips" style="margin-top:4px">${[1,2,3,4,5,6,0].map(d=>`<span class="chip ${((c.closed||{})[r]||[]).includes(d)?"on":""}" data-act="closedDay" data-r="${r}" data-d="${d}">${DOWN[d]}</span>`).join("")}</div></div>`).join("")}</div>
+  <div class="card"><h3>📸 Photo rules</h3>
+   <label class="f">Photo must be taken within … minutes</label><input type="number" data-d="rules.maxAgeMin" value="${c.rules.maxAgeMin}">
+   <label class="f">Late only after … minutes of shift start</label><input type="number" data-d="rules.graceMin" value="${c.rules.graceMin}">
+   <label style="display:flex;gap:10px;align-items:center;margin-top:10px;font-weight:500"><input type="checkbox" data-d="rules.requireCode" ${c.rules.requireCode?"checked":""} style="width:20px;height:20px">Strict mode: staff must type the daily code written on the entrance board</label>
+  </div>
+  <div class="card"><h3>🌴 Leave rules</h3><div class="sub">Offs are fixed to Monday–Thursday. Max people from the same team off on one day:</div>
+   <div class="grid g2">${Object.keys(ROLES).map(r=>`<div><label class="f">${esc(ROLES[r])}</label><input type="number" min="0" data-d="leave.caps.${r}" value="${(c.leave.caps||{})[r]??1}"></div>`).join("")}</div>
+   <label class="f">Ask at least … days before</label><input type="number" data-d="leave.minNotice" value="${c.leave.minNotice}">
+   <label class="f">Weekly offs per person per week</label><input type="number" data-d="leave.maxPerWeek" value="${c.leave.maxPerWeek}">
+   <label class="f">No-off dates (events), comma separated, YYYY-MM-DD</label><input type="text" data-d="leave.blackout" data-list="1" value="${esc((c.leave.blackout||[]).join(", "))}"></div>
+  <div class="card"><h3>👥 Staff</h3>${c.staff.map((s,i)=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="grid g2"><input type="text" data-d="staff.${i}.name" value="${esc(s.name)}"><select data-d="staff.${i}.role">${Object.keys(ROLES).map(r=>`<option value="${r}" ${s.role===r?"selected":""}>${esc(ROLES[r])}</option>`).join("")}</select></div>
+   <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="text" data-d="staff.${i}.title" value="${esc(s.title||"")}" placeholder="Job title"><input type="time" data-d="staff.${i}.start" value="${esc(s.start||"")}" style="max-width:130px"><label style="white-space:nowrap;font-size:12px"><input type="checkbox" data-d="staff.${i}.active" ${s.active!==false?"checked":""}> Active</label></div></div>`).join("")}
+   <button class="gh" style="margin-top:10px" data-act="addStaff">+ Add staff</button></div>
+  <div class="card"><h3>🧽 Cleaning photo jobs</h3><div class="sub">Each time slot needs one photo from someone in the chosen teams.</div>
+   ${c.tasks.map((t,i)=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="display:flex;gap:6px"><input type="text" data-d="tasks.${i}.icon" value="${esc(t.icon||"")}" style="max-width:56px"><input type="text" data-d="tasks.${i}.name" value="${esc(t.name)}"><button class="gh sm" data-act="delTask" data-i="${i}">✕</button></div>
+   <label class="f">Times (24h, comma separated)</label><input type="text" data-d="tasks.${i}.times" data-list="1" value="${esc(t.times.join(", "))}">
+   <label class="f">Who</label><div class="chips">${Object.keys(ROLES).map(r=>`<span class="chip ${t.roles.includes(r)?"on":""}" data-act="taskRole" data-i="${i}" data-r="${r}">${esc(ROLES[r])}</span>`).join("")}</div>
+   <label class="f">Specific people (pick names to give this job ONLY to them; leave empty to use the teams above)</label><div class="chips">${S.cfg.staff.filter(s=>s.active!==false).map(s=>`<span class="chip ${(t.staff||[]).includes(s.id)?"on":""}" data-act="taskStaff" data-i="${i}" data-s="${esc(s.id)}">${esc(s.name)}</span>`).join("")}</div>
+   <label class="f">Checklist (one per line)</label><textarea data-d="tasks.${i}.items" data-lines="1">${esc(t.items.join("\n"))}</textarea></div>`).join("")}
+   <button class="gh" style="margin-top:10px" data-act="addTask">+ Add job</button></div>
+  <button class="aq" style="width:100%;font-size:16px;padding:14px" data-act="saveCfg">💾 Save settings</button>`;
+}
+
+/* ---------- modals ---------- */
+function showPhoto(kind,id){
+  const d=(kind==="checkin"?S.checkins:S.tasklogs).find(x=>x.id===id);if(!d)return;
+  if(ROLE==="staff"&&MYSTAFF&&d.staffId!==MYSTAFF.id)return;
+  const adm=ROLE==="owner"||ROLE==="manager";
+  openSheet(`<h3>${esc(d.kind==="checkin"?"Entrance check-in":d.taskName+" · "+t12(d.slot))}</h3>
+   <div class="sub">${esc(d.name)} · ${fmtFull(d.ts)}</div>
+   <img class="full" src="${fullImg(d)}" onerror="this.onerror=null;this.src='${th(d)}'" alt="">
+   ${adm?`<div>${flagPills(d)} ${dupFlag(d)?pill("⚠ Possible reused photo","no"):""} ${d.ageMin!=null?pill("Photo age "+d.ageMin+" min","wait"):""}</div>
+   ${d.ai?`<div class="card" style="margin-top:8px;background:#f4fbfa"><b>🤖 Claude: ${d.ai.score}/10 · ${esc(d.ai.verdict)}</b><div class="sub">${esc(d.ai.scene)}</div>${(d.ai.issues||[]).map(i=>`<div class="warn" style="font-size:12.5px">• ${esc(i)}</div>`).join("")}</div>`:`<div class="sub" style="margin-top:6px">Not reviewed by Claude yet.</div>`}
+   ${d.kind==="task"?`<div class="sub" style="margin-top:6px">Ticked: ${esc((d.items||[]).join(" · "))}</div>`:""}
+   ${d.review?`<div class="banner ${d.review.status==="ok"?"g":"r"}">Owner/manager: ${esc(d.review.status)}${d.review.note?" · "+esc(d.review.note):""}</div>`:""}
+   <div style="display:flex;gap:8px;margin-top:10px"><button class="aq sm" data-act="mark" data-kind="${d.kind}" data-id="${esc(d.id)}" data-v="ok">✔ OK</button><button class="rd sm" data-act="mark" data-kind="${d.kind}" data-id="${esc(d.id)}" data-v="rejected">✕ Not accepted</button></div>`:""}
+   <button class="gh" style="width:100%;margin-top:12px" data-act="closeSheet">Close</button>`);
+}
+function staffDetail(id){
+  const s=staffBy(id);if(!s)return;const x=staffStats(s,30);
+  openSheet(`<h3>${esc(s.name)}</h3><div class="sub">${esc(s.title||ROLES[s.role])}${s.start?" · starts "+t12(s.start):""}</div>
+  <div class="dots" style="margin:12px 0">${x.strip.map(c=>`<u class="${c}"></u>`).join("")}</div>
+  <div class="sub"><span class="pill ok">on time</span> <span class="pill late">late</span> <span class="pill no">absent</span> <span class="pill leave">leave</span> · last 30 days, oldest first</div>
+  <div class="grid g2" style="margin-top:12px"><div class="stat"><b>${x.score}</b><span>Reliability</span></div><div class="stat"><b>${x.tasks}</b><span>Cleaning photos</span></div><div class="stat"><b>${x.pres}/${x.exp}</b><span>Days present</span></div><div class="stat"><b>${x.kud}</b><span>Thank-yous</span></div></div>
+  <button class="gh" style="width:100%;margin-top:12px" data-act="closeSheet">Close</button>`);
+}
+function askOff(day){
+  const st=MYSTAFF;openSheet(`<h3>Day off on ${dLabel(day)}</h3><div class="sub">Your request goes to the manager.</div>
+  <label class="f">Reason (optional)</label><input type="text" id="lvReason" maxlength="100" placeholder="e.g. family function">
+  <button class="aq" style="width:100%;margin-top:12px;font-size:16px;padding:14px" data-act="confirmOff" data-d="${day}">Ask for this day ✔</button>
+  <button class="gh" style="width:100%;margin-top:8px" data-act="closeSheet">Cancel</button>`);
+}
+function askSpecial(){
+  const t=dayOf(now());openSheet(`<h3>🚑 Emergency leave</h3><div class="sub">Goes to the owner. Say what happened.</div>
+  <label class="f">From</label><input type="date" id="spA" min="${t}" value="${t}"><label class="f">To</label><input type="date" id="spB" min="${t}" value="${t}">
+  <label class="f">Reason</label><input type="text" id="spR" maxlength="140">
+  <button class="aq" style="width:100%;margin-top:12px" data-act="confirmSpecial">Send to owner</button><button class="gh" style="width:100%;margin-top:8px" data-act="closeSheet">Cancel</button>`);
+}
+
+/* ---------- actions ---------- */
+let KTAG=0;
+const ACTS={
+  noop(){},
+  txt(){TXT=(TXT+1)%3;try{localStorage.setItem("bw_txt",String(TXT))}catch(e){}applyTxt()},
+  retake(){const i=$("#fileIn");if(i){i.value="";i.click()}},
+  qr(el){
+    const x=(S.reviews||[]).find(r=>r.id===el.dataset.id);if(!x)return;
+    if(!x.url){toast("This QR is not ready yet. Ask the owner.",3000);return}
+    openSheet(`<h3 style="text-align:center">${x.icon} ${esc(x.name)}</h3><div class="sub" style="text-align:center">Show this to the customer. Scan to write a Google review.</div><img class="full" style="max-width:340px;margin:10px auto" src="https:\/\/api.qrserver.com/v1/create-qr-code/?size=600x600&margin=10&data=${encodeURIComponent(x.url)}" alt=""><button class="gh" style="width:100%;margin-top:10px" data-act="closeSheet">Close</button>`);
+  },
+  async like(el){
+    const f=(S.feed||[]).find(x=>x.id===el.dataset.id);if(!f)return;
+    const me=MYID();f.likes=f.likes||[];const i=f.likes.indexOf(me);
+    if(i>=0)f.likes.splice(i,1);else f.likes.push(me);
+    render();
+    try{await api("like",{id:f.id})}catch(e){toast("Could not save")}
+  },
+  async delFeed(el){try{const r=await api("delFeed",{id:el.dataset.id});toast(r.ok?"Deleted":r.error);sync()}catch(e){toast("Could not delete")}},
+  async postPhoto(el){
+    if(!PHB||UPL)return;UPL=true;el.disabled=true;el.textContent="Posting…";
+    try{
+      const image=await blobB64(PHB);
+      const r=await api("feedPhoto",{image,caption:(($("#phCap")||{}).value||"").trim()});
+      if(r.ok){toast("Posted ✔ Thank you!");PHB=null;closeSheet();await sync()}
+      else{toast(r.error||"Could not post");el.disabled=false;el.textContent="Post to team feed ✔"}
+    }catch(e){toast("No internet. Try again.");el.disabled=false;el.textContent="Post to team feed ✔"}
+    UPL=false;
+  },
+  bdayEdit(){S.bdayEdit=true;render()},
+  async saveBday(){
+    const d=+($("#bdD")||{}).value,m=+($("#bdM")||{}).value;if(!d||!m)return;
+    try{const r=await api("saveBday",{d,m});if(r.ok){S.bdayEdit=false;S.myBday=r.md;toast("Saved 🎂");sync()}else toast(r.error)}catch(e){toast("Could not save")}
+  },
+  closeSheet(el,e){if(e.target===el||el.tagName==="BUTTON")closeSheet()},
+  tab(el){TAB=el.dataset.t;render();window.scrollTo(0,0)},
+  sub(el){SUBTAB[el.dataset.k]=+el.dataset.v||el.dataset.v;render()},
+  async login(){const v=($("#codeIn2")||{}).value.trim();if(!v)return;AUTH.code=v;ERR="";await sync();if(ROLE==="owner"||ROLE==="manager"){try{sessionStorage.setItem("bw_code",v)}catch(e){}TAB="today"}}, 
+  checkin(){startCapture({kind:"checkin",staff:MYSTAFF,title:"Mark attendance · హాజరు",sub:"Stand at the entrance and take a photo of the entrance.",stamp:"ENTRANCE CHECK-IN",mood:0})},
+  mood(el){CAP&&(CAP.mood=+el.dataset.v);document.querySelectorAll(".moods button").forEach(b=>b.classList.toggle("on",b===el))},
+  task(el){const t=S.cfg.tasks.find(x=>x.id===el.dataset.t);if(!t)return;startCapture({kind:"task",staff:MYSTAFF,task:t,slot:el.dataset.s,items:t.items,title:`${t.icon||""} ${t.name}`,sub:`${t12(el.dataset.s)} check. Tick the jobs, then take ONE photo of the area.`,stamp:t.name.toUpperCase()+" "+t12(el.dataset.s)})},
+  send(el){sendCapture(el)},
+  photo(el){showPhoto(el.dataset.kind,el.dataset.id)},
+  async mark(el){const d=el.dataset;try{const r=await api("mark",{kind:d.kind,id:d.id,status:d.v});if(r.ok){toast("Saved ✔");closeSheet();sync()}else toast(r.error)}catch(e){toast("Could not save")}},
+  staffDetail(el){staffDetail(el.dataset.id)},
+  askoff(el){askOff(el.dataset.d)},
+  async confirmOff(el){const ok=await requestOff(MYSTAFF,el.dataset.d,($("#lvReason")||{}).value);if(ok){closeSheet();toast("Request sent ✔")}},
+  askSpecial(){askSpecial()},
+  async confirmSpecial(){
+    const a=$("#spA").value,b=$("#spB").value,r=$("#spR").value.trim();if(!a||!b||b<a){toast("Check the dates");return}
+    const dates=[];for(let d=a;d<=b&&dates.length<30;d=addD(d,1))dates.push(d);
+    try{const x=await api("special",{dates,reason:r});if(x.ok){closeSheet();toast("Sent to the owner ✔");sync()}else toast(x.error)}catch(e){toast("No internet")}
+  },
+  async cancelLeave(el){try{const r=await api("cancelLeave",{id:el.dataset.id});toast(r.ok?"Cancelled":r.error);sync()}catch(e){toast("Could not cancel")}},
+  async decide(el){try{const r=await api("decide",{id:el.dataset.id,status:el.dataset.v});toast(r.ok?(el.dataset.v==="approved"?"Approved ✔":"Declined"):r.error,3000);sync()}catch(e){toast("Could not save")}},
+  ktag(el){KTAG=+el.dataset.i;document.querySelectorAll("#kTags .chip").forEach(c=>c.classList.toggle("on",c===el))},
+  async sendKudos(){
+    const to=$("#kTo").value;if(!to)return;
+    try{const r=await api("kudos",{toId:to,tag:KTAGS[KTAG],text:($("#kTxt").value||"").trim()});if(r.ok){$("#kTxt").value="";toast("Sent 👏");sync()}else toast(r.error)}catch(e){toast("No internet")}
+  },
+  async moreDays(){DAYS=DAYS<30?30:60;toast("Loading "+DAYS+" days…");sync()},
+  pf(){},
+  async resetLink(el){if(!confirm_("Make a new link for this person? The old link will stop working."))return;try{await api("resetLink",{staffId:el.dataset.id});S.links=null;toast("New link ready ✔");loadLinks()}catch(e){toast("Could not reset")}},
+  showLink(el){openSheet(`<h3>Staff link</h3><div style="word-break:break-all;font-weight:600;margin:10px 0">${esc(el.dataset.u)}</div><div class="sub">Long-press to copy, or use the WhatsApp button.</div><button class="gh" style="width:100%;margin-top:12px" data-act="closeSheet">Close</button>`)},
+  async saveCodes(){try{const r=await api("setCodes",{ownerCode:$("#codeO").value.trim(),managerCode:$("#codeM").value.trim()});if(r.ok){toast("Saved ✔");try{const o=$("#codeO").value.trim();if(o.length>=6){AUTH.code=o;sessionStorage.setItem("bw_code",o)}}catch(e){}S.links=null;loadLinks()}}catch(e){toast("Could not save")}},
+  closedDay(el){const c=DRAFT.closed=DRAFT.closed||{};const r=el.dataset.r,d=+el.dataset.d;const a=c[r]||[];c[r]=a.includes(d)?a.filter(x=>x!==d):[...a,d];render()},
+  addStaff(){DRAFT.staff.push({id:"s"+Date.now().toString(36),name:"New staff",role:"gaming",title:"",start:"11:00",active:true});render()},
+  addTask(){DRAFT.tasks.push({id:"t"+Date.now().toString(36),name:"New job",icon:"🧽",roles:["house"],times:["12:00"],items:["Area clean"]});render()},
+  delTask(el){DRAFT.tasks.splice(+el.dataset.i,1);render()},
+  taskStaff(el){const t=DRAFT.tasks[+el.dataset.i],s=el.dataset.s;t.staff=t.staff||[];t.staff=t.staff.includes(s)?t.staff.filter(x=>x!==s):[...t.staff,s];render()},
+  taskRole(el){const t=DRAFT.tasks[+el.dataset.i],r=el.dataset.r;t.roles=t.roles.includes(r)?t.roles.filter(x=>x!==r):[...t.roles,r];render()},
+  async saveCfg(){
+    try{DRAFT.v=(DRAFT.v||1)+1;const r=await api("saveConfig",{cfg:DRAFT});if(r.ok){toast("Saved ✔");DRAFT=null;S.links=null;await sync()}else toast(r.error)}catch(e){toast("Could not save settings")}
+  }
+};
+const confirm_=m=>{try{return window.confirm(m)}catch(e){return true}};
+document.addEventListener("click",e=>{
+  const s=e.target.closest("[data-stop]");
+  const el=e.target.closest("[data-act]");if(!el)return;
+  if(s&&el.dataset.act==="closeSheet"&&el.classList.contains("modal"))return;
+  const f=ACTS[el.dataset.act];if(f)f(el,e);
+});
+document.addEventListener("change",e=>{
+  const el=e.target;
+  if(el.dataset.change==="pf"){const f=SUBTAB.photos||(SUBTAB.photos={day:dayOf(now()),kind:"all",staff:"all",flag:false});f[el.dataset.k]=el.dataset.k==="flag"?!!el.value:el.value;render();return}
+  const p=el.dataset.d;if(p&&DRAFT){
+    const path=p.split("."),last=path.pop();let o=DRAFT;for(const k of path)o=o[k];
+    let v=el.type==="checkbox"?el.checked:el.type==="number"?+el.value:el.value;
+    if(el.dataset.list)v=String(v).split(",").map(x=>x.trim()).filter(Boolean);
+    if(el.dataset.lines)v=String(v).split("\n").map(x=>x.trim()).filter(Boolean);
+    o[last]=v;
+  }
+});
+document.addEventListener("input",e=>{const el=e.target;const p=el.dataset.d;if(p&&DRAFT&&el.type!=="checkbox"&&!el.dataset.list&&!el.dataset.lines&&el.tagName!=="SELECT"){const path=p.split("."),last=path.pop();let o=DRAFT;for(const k of path)o=o[k];o[last]=el.type==="number"?+el.value:el.value}});
+
+/* ---------- v2 features ---------- */
+
+let UPL=false,PROBIMG=null;
+function noticeCards(){
+  const p=(S.posts||[]).slice(0,2);
+  if(!p.length)return "";
+  return p.map(x=>`<div class="card" style="border-left:5px solid var(--aqua)"><b>📢 ${esc(x.title||"Notice")}</b><div style="margin-top:4px;white-space:pre-wrap">${esc(x.text||"")}</div><div class="sub" style="margin-top:4px">${esc(x.by)} · ${dLabel(x.day)}</div></div>`).join("");
+}
+function noticeFeed(){
+  const p=S.posts||[];
+  return `<div class="card"><h3>📢 Notice board · నోటీసులు</h3>${p.length?p.slice(0,10).map(x=>`<div style="padding:8px 0;border-top:1px solid var(--line)"><b>${esc(x.title||"Notice")}</b><div style="white-space:pre-wrap">${esc(x.text||"")}</div><div class="sub">${esc(x.by)} · ${dLabel(x.day)}</div></div>`).join(""):`<div class="sub">Nothing new.</div>`}</div>`;
+}
+function myCountsCard(st){
+  const list=(S.myCounts||[]).map(c=>({c,it:(S.cfg.counts||[]).find(x=>x.id===c.id)})).filter(x=>x.it);
+  if(!list.length)return "";
+  return `<div class="card"><h3>Counts · లెక్కలు</h3><div class="sub">Type the number when asked. It takes 10 seconds.</div>${list.map(({c,it})=>`<div style="display:flex;align-items:center;gap:10px;margin-top:10px"><div style="font-size:24px">${it.icon||"📦"}</div><div class="grow"><b>${esc(it.name)}</b><div class="sub">${c.value==null?"Not counted yet":`Last: ${c.value} ${esc(it.unit)} · ${dLabel(c.day)}`}${it.freq?` · ${esc(it.freq)}`:""}</div></div><button class="aq" style="padding:10px 14px;border-radius:12px;font-weight:700" data-act="countNow" data-i="${esc(it.id)}">Count</button></div>`).join("")}</div>`;
+}
+function helpButtons(){
+  return `<div class="grid g2" style="margin-bottom:12px"><button class="gh" style="padding:16px 8px;border-radius:16px;font-weight:700" data-act="problemOpen">🛠️ Report a problem<br><small>సమస్య చెప్పండి</small></button><button class="aq" style="padding:16px 8px;border-radius:16px;font-weight:700" data-act="tab" data-t="team">🎥 Share a video<br><small>earn points</small></button></div>`;
+}
+function problemRow(p,canFix){
+  return `<div>${p.fileId?`<img src="${gth(p.fileId,200)}" style="width:54px;height:54px;object-fit:cover;border-radius:10px" data-act="showImg" data-id="${esc(p.fileId)}" alt="">`:""}<div class="grow"><b>${esc(p.area||"Problem")}</b> · ${esc(p.name)}<div class="sub">${esc(p.text||"")} · ${dLabel(p.day)} ${fmtT(p.ts)}</div></div>${p.status==="open"?(canFix?`<button class="aq" style="padding:8px 12px;border-radius:10px" data-act="fixProblem" data-id="${esc(p.id)}">Fixed ✔</button>`:pill("Open","late")):pill("Fixed","ok")}</div>`;
+}
+function problemInboxCard(st){
+  if(S.cfg.problemTo!==st.id)return "";
+  const L=S.problemInbox||[];
+  return `<div class="card"><h3>🛠️ Problems reported (${L.length})</h3>${L.length?`<div class="list">${L.map(p=>problemRow(p,true)).join("")}</div>`:`<div class="sub">No open problems. 👍</div>`}</div>`;
+}
+function staffTeam(st){return photoCard()+feedCard()+staffTeam0(st)}
+function staffTeam0(st){
+  const mon=dayOf(now()).slice(0,7),mine=S.myVideos||[];
+  const myPts=mine.filter(v=>v.stars&&String(v.day).slice(0,7)===mon).reduce((a,v)=>a+v.stars,0);
+  const medal=["🥇","🥈","🥉"];
+  return `<div class="card"><h3>🎥 Share a customer video</h3><div class="sub">Film customers enjoying the game (with their OK). Short clips, 10 to 30 seconds. Good videos earn points that count towards your salary increment. · వీడియో పంపండి, పాయింట్లు సంపాదించండి</div>
+  <label class="f">What is it? (optional)</label><input type="text" id="vidCap" maxlength="120" placeholder="Kids bowling a strike…">
+  <label class="big" style="margin-top:12px;cursor:pointer;background:var(--char)">🎬 Record video now<small>వీడియో రికార్డ్ చేయండి — camera opens</small><input type="file" id="vidIn" accept="video/${"*"}" capture="environment" style="display:none"></label><label class="big" style="margin-top:10px;cursor:pointer;background:#5a5a5a;padding:14px">📁 Choose from gallery<small>గ్యాలరీ నుండి ఎంచుకోండి</small><input type="file" id="vidIn2" accept="video/${"*"}" style="display:none"></label>
+  <div id="vidOut"></div>
+  <div class="sub" style="margin-top:8px">Tips: hold the phone sideways, keep it steady, good light, happy faces. No money or card details on screen.</div></div>
+  <div class="card"><h3>⭐ Points this month</h3><div style="font:400 30px 'Archivo Black'">${myPts}</div>${(S.board||[]).length?`<div class="list" style="margin-top:8px">${S.board.map((b,i)=>`<div><div style="font-size:20px">${medal[i]||(i+1)}</div><div class="grow"><b>${esc(b.name)}</b><div class="sub">${b.videos} video${b.videos>1?"s":""}</div></div><b>${b.points}</b></div>`).join("")}</div>`:`<div class="sub">No points yet this month. Be the first!</div>`}</div>
+  ${noticeFeed()}
+  <div class="card"><h3>My videos</h3>${mine.length?`<div class="list">${mine.slice(0,10).map(v=>`<div><div class="grow"><b>${esc(v.caption||"Video")}</b><div class="sub">${dLabel(v.day)}</div></div>${v.stars?pill("⭐".repeat(v.stars),"ok"):pill("Waiting","wait")}</div>`).join("")}</div>`:`<div class="sub">No videos yet.</div>`}</div>`;
+}
+function smallJpeg(f,max){return new Promise((res,rej)=>{const im=new Image();const u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,max*Math.pow(Math.max(im.width,im.height),-1));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);c.toBlob(b=>{URL.revokeObjectURL(u);b?res(b):rej(new Error("img"))},"image"+String.fromCharCode(47)+"jpeg",0.8)};im.onerror=()=>rej(new Error("img"));im.src=u})}
+async function uploadVideo(inp){
+  const f=inp.files&&inp.files[0];if(!f||UPL)return;
+  const out=$("#vidOut");
+  if(f.size>90*1048576){out.innerHTML=`<div class="banner r" style="margin-top:12px">Video is too big (max 90 MB). Record a shorter clip.</div>`;return}
+  UPL=true;
+  const bar=p=>{const o=$("#vidOut");if(o)o.innerHTML=`<div class="banner b" style="margin-top:12px">Sending video… ${p}%<div style="height:8px;background:#fff8;border-radius:9px;margin-top:8px;overflow:hidden"><div style="height:8px;width:${p}%;background:var(--teal)"></div></div><div class="sub">Please keep this page open.</div></div>`};
+  try{
+    bar(0);
+    const s=await api("vidStart",{name:f.name,size:f.size,mime:f.type||"video/mp4"});
+    if(!s.ok)throw new Error(s.error);
+    const CH=1572864;let fileId="";
+    for(let o=0;o<f.size;o+=CH){
+      const part=f.slice(o,Math.min(o+CH,f.size));const b64=await blobB64(part);
+      let r=null,err=null;
+      for(let t=0;t<3&&!(r&&r.ok);t++){try{r=await api("vidChunk",{session:s.session,start:o,total:f.size,b64})}catch(e){err=e;r=null}}
+      if(!r||!r.ok)throw new Error((r&&r.error)||(err&&err.message)||"Upload failed");
+      if(r.done)fileId=r.fileId;
+      bar(Math.min(99,Math.round((o+part.size)*100*Math.pow(f.size,-1))));
+    }
+    if(!fileId)throw new Error("Upload did not finish");
+    const d=await api("vidDone",{fileId,caption:(($("#vidCap")||{}).value||"").trim()});
+    if(!d.ok)throw new Error(d.error);
+    UPL=false;toast("Video sent 🎉 Thank you!",4000);await sync();return;
+  }catch(e){const o=$("#vidOut");if(o)o.innerHTML=`<div class="banner r" style="margin-top:12px">Could not send: ${esc(String(e.message||e))}. Please try again.</div>`}
+  UPL=false;
+}
+function adAlerts(){
+  const items=S.cfg.counts||[],latest={};(S.counts||[]).forEach(c=>{latest[c.itemId]=c});
+  const low=items.filter(it=>latest[it.id]&&latest[it.id].value<it.min);
+  const open=(S.problems||[]).filter(p=>p.status==="open");
+  let h="";
+  if(low.length)h+=`<div class="banner r">⚠ Low stock: ${low.map(it=>`${esc(it.name)} ${latest[it.id].value} ${esc(it.unit)} (alert below ${it.min})`).join(" · ")}</div>`;
+  if(items.length)h+=`<div class="card"><h3>Stock counts</h3><div class="list">${items.map(it=>{const c=latest[it.id];const bad=c&&c.value<it.min;return `<div><div style="font-size:22px">${it.icon||"📦"}</div><div class="grow"><b>${esc(it.name)}</b><div class="sub">${c?`${esc(c.name)} · ${dLabel(c.day)} ${fmtT(c.ts)}`:"Not counted yet"} · alert below ${it.min}</div></div>${c?pill(c.value+" "+it.unit,bad?"no":"ok"):pill("—","wait")}</div>`}).join("")}</div></div>`;
+  h+=`<div class="card"><h3>🛠️ Open problems (${open.length})</h3>${open.length?`<div class="list">${open.map(p=>problemRow(p,true)).join("")}</div>`:`<div class="sub">None. 👍</div>`}</div>`;
+  return h;
+}
+function adVideos(){
+  const vids=S.videos||[],f=SUBTAB.vid||(SUBTAB.vid={m:dayOf(now()).slice(0,7)});
+  const months=[...new Set([dayOf(now()).slice(0,7),...vids.map(v=>String(v.day).slice(0,7))])].sort().reverse();
+  const inM=vids.filter(v=>String(v.day).slice(0,7)===f.m);
+  const pts={};inM.forEach(v=>{if(v.stars){const o=pts[v.staffId]||(pts[v.staffId]={name:v.name,p:0,n:0});o.p+=v.stars;o.n++}});
+  const tbl=Object.values(pts).sort((a,b)=>b.p-a.p);
+  const unrated=inM.filter(v=>!v.stars).length;
+  return `<div class="card"><h3>⭐ Video points</h3><div class="sub">Rate each video 1 to 5 stars. Stars become points. Use the monthly total for salary increments. All videos are saved in the Drive folder "Bowlin Staff Videos" for editing.</div>
+  <select id="vidMonth" style="margin-top:8px">${months.map(m=>`<option value="${m}" ${m===f.m?"selected":""}>${m}</option>`).join("")}</select>
+  ${tbl.length?`<div class="list" style="margin-top:8px">${tbl.map((r,i)=>`<div><div class="grow"><b>${i+1}. ${esc(r.name)}</b><div class="sub">${r.n} rated video${r.n>1?"s":""}</div></div><b>${r.p} pts</b></div>`).join("")}</div>`:`<div class="sub" style="margin-top:8px">No rated videos this month yet.</div>`}</div>
+  <div class="card"><h3>Videos ${unrated?`· ${unrated} to rate`:""}</h3>${inM.length?`<div class="list">${inM.map(v=>`<div style="flex-wrap:wrap"><div class="grow"><b>${esc(v.caption||"Video")}</b><div class="sub">${esc(v.name)} · ${dLabel(v.day)} ${fmtT(v.ts)}</div></div><button class="gh" style="padding:8px 12px;border-radius:10px" data-act="watchVid" data-id="${esc(v.fileId)}">▶ Watch</button><div style="width:100%;margin-top:6px">${[1,2,3,4,5].map(n=>`<button class="${(v.stars||0)>=n?"aq":"gh"}" style="padding:6px 10px;border-radius:10px;margin-right:4px" data-act="rateVid" data-id="${esc(v.id)}" data-v="${(v.stars===n)?0:n}">${(v.stars||0)>=n?"⭐":"☆"}</button>`).join("")}</div></div>`).join("")}</div>`:`<div class="sub">No videos yet.</div>`}</div>`;
+}
+function adBoard(){
+  const p=S.posts||[];
+  return `<div class="card"><h3>📢 Post a notice to all staff</h3><div class="sub">Staff see it on their home screen and Team tab. Use it for new offers, events, rules, thanks.</div>
+  <label class="f">Title</label><input type="text" id="nbTitle" maxlength="80" placeholder="New Year event on 31 Dec">
+  <label class="f">Message</label><textarea id="nbText" rows="4" maxlength="600" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;font:inherit"></textarea>
+  <button class="aq" style="width:100%;margin-top:12px;font-size:16px;padding:14px" data-act="postNotice">Post 📢</button></div>
+  <div class="card"><h3>Posted notices</h3>${p.length?`<div class="list">${p.map(x=>`<div><div class="grow"><b>${esc(x.title||"Notice")}</b><div class="sub" style="white-space:pre-wrap">${esc(x.text||"")}</div><div class="sub">${esc(x.by)} · ${dLabel(x.day)}</div></div><button class="gh" style="padding:8px 12px;border-radius:10px" data-act="delNotice" data-id="${esc(x.id)}">Delete</button></div>`).join("")}</div>`:`<div class="sub">None yet.</div>`}</div>`;
+}
+Object.assign(ACTS,{
+  countNow(el){const it=(S.cfg.counts||[]).find(x=>x.id===el.dataset.i);if(!it)return;openSheet(`<h3>${it.icon||""} ${esc(it.name)}</h3><div class="sub">Count it now and type the number (${esc(it.unit)}).</div><input type="number" id="cntVal" inputmode="decimal" min="0" placeholder="0" style="font-size:26px;margin-top:12px"><button class="aq" style="width:100%;margin-top:12px;font-size:16px;padding:14px" data-act="saveCount" data-i="${esc(it.id)}">Save ✔</button><button class="gh" style="width:100%;margin-top:8px" data-act="closeSheet">Cancel</button>`)},
+  async saveCount(el){const v=($("#cntVal")||{}).value;if(v===""||v==null){toast("Type a number");return}try{const r=await api("count",{itemId:el.dataset.i,value:+v});if(r.ok){closeSheet();toast("Saved ✔ Thank you");sync()}else toast(r.error)}catch(e){toast("No internet")}},
+  problemOpen(){PROBIMG=null;openSheet(`<h3>🛠️ Report a problem</h3><div class="sub">Arvind and the manager will see it. One photo and one line. Only when something is wrong.</div><label class="f">Where?</label><select id="probArea">${["Lanes","Pinsetter","Ball return","Scoring screen","Arcade machine","Cricket sim","Gift machine","AC or lights","Kitchen","Washroom","Other"].map(x=>`<option>${x}</option>`).join("")}</select><label class="f">What is wrong?</label><input type="text" id="probTxt" maxlength="200" placeholder="Lane 3 pins not resetting"><label class="big" style="margin-top:12px;cursor:pointer;background:var(--char);padding:14px">📸 Add photo (optional)<input type="file" id="probFile" accept="image/${"*"}" capture="environment" style="display:none"></label><div id="probOut"></div><button class="aq" style="width:100%;margin-top:12px;font-size:16px;padding:14px" data-act="sendProblem">Send ✔</button><button class="gh" style="width:100%;margin-top:8px" data-act="closeSheet">Cancel</button>`)},
+  async sendProblem(el){el.disabled=true;try{const image=PROBIMG?await blobB64(PROBIMG):"";const r=await api("problem",{area:$("#probArea").value,text:($("#probTxt").value||"").trim(),image});if(r.ok){closeSheet();toast("Sent ✔");sync()}else{toast(r.error);el.disabled=false}}catch(e){toast("No internet");el.disabled=false}},
+  async fixProblem(el){try{const r=await api("problemFix",{id:el.dataset.id,status:"fixed"});toast(r.ok?"Marked fixed ✔":r.error);sync()}catch(e){toast("Could not save")}},
+  showImg(el){openSheet(`<img class="full" src="${fullImg({fileId:el.dataset.id})}" alt=""><button class="gh" style="width:100%;margin-top:10px" data-act="closeSheet">Close</button>`)},
+  watchVid(el){const id=el.dataset.id;openSheet(`<iframe src="https:\/\/drive.google.com/file/d/${esc(id)}/preview" style="width:100%;height:320px;border:0;border-radius:12px" allow="autoplay" allowfullscreen></iframe><a class="sub" style="display:block;margin-top:8px" href="https:\/\/drive.google.com/file/d/${esc(id)}/view" target="_blank">Open in Google Drive</a><button class="gh" style="width:100%;margin-top:10px" data-act="closeSheet">Close</button>`)},
+  async rateVid(el){try{const r=await api("rateVideo",{id:el.dataset.id,stars:+el.dataset.v});toast(r.ok?"Saved ✔":r.error,1500);sync()}catch(e){toast("Could not save")}},
+  async postNotice(){const title=($("#nbTitle")||{}).value||"",text=($("#nbText")||{}).value||"";try{const r=await api("post",{title,text});if(r.ok){toast("Posted ✔");sync()}else toast(r.error)}catch(e){toast("Could not post")}},
+  async delNotice(el){if(!confirm_("Delete this notice?"))return;try{const r=await api("delPost",{id:el.dataset.id});toast(r.ok?"Deleted":r.error);sync()}catch(e){toast("Could not delete")}}
+});
+document.addEventListener("change",async e=>{
+  const el=e.target;
+  if(el.id==="vidIn"||el.id==="vidIn2")uploadVideo(el);
+  else if(el.id==="phIn"||el.id==="phIn2"||el.id==="phIn3")pickPhoto(el);
+  else if(el.id==="vidMonth"){(SUBTAB.vid||(SUBTAB.vid={})).m=el.value;render()}
+  else if(el.id==="probFile"&&el.files&&el.files[0]){try{PROBIMG=await smallJpeg(el.files[0],1280);const o=$("#probOut");if(o)o.innerHTML=`<div class="banner g" style="margin-top:10px">Photo added ✔</div>`}catch(x){PROBIMG=null}}
+});
+
+/* ---------- render / boot ---------- */
+let rq=0;
+function render(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;draw()})}
+function draw(){
+  const ae=document.activeElement;if(ae&&["INPUT","TEXTAREA","SELECT"].includes(ae.tagName)&&$("#app").contains(ae)&&(TAB==="setup"||ROLE==="login"))return;
+  const sy=window.scrollY;let html="";
+  if(ROLE==="boot")html=`<div style="padding:40px;text-align:center;color:#888">Loading…</div>`;
+  else if(ROLE==="nolink")html=`${header("Bowlin Team Hub","")}<main><div class="banner y">Please open your <b>personal link</b> that the owner sent you on WhatsApp. If you can't find it, ask the owner.</div></main>`;
+  else if(ROLE==="login")html=`${header("Dashboard","Owner · Manager")}<main><div class="card"><h3>Enter your code</h3><div class="sub">This page is private for the owner and manager.</div><input type="text" id="codeIn2" autocapitalize="characters" autocomplete="off" placeholder="Code" style="margin-top:10px"><button class="aq" style="width:100%;margin-top:10px;font-size:16px;padding:14px" data-act="login">Open dashboard</button>${ERR?`<div class="banner r" style="margin-top:10px">${esc(ERR)}</div>`:""}</div></main>`;
+  else if(ROLE==="staff")html=staffApp();
+  else html=adminApp();
+  $("#app").innerHTML=html;
+  const ci2=$("#codeIn2");if(ci2&&!ci2.dataset.k){ci2.dataset.k=1;ci2.addEventListener("keydown",e=>{if(e.key==="Enter")ACTS.login()})}
+  window.scrollTo(0,sy);
+}
+async function boot(){
+  applyTxt();render();
+  if(BOOT.p==="dash"){
+    let c=BOOT.c||"";if(!c){try{c=sessionStorage.getItem("bw_code")||""}catch(e){}}
+    if(c){AUTH.code=c;await sync()}else{ROLE="login";render()}
+  }else if(BOOT.k){await sync()}
+  else{ROLE="nolink";render()}
+  setInterval(()=>{if(ROLE==="boot"||ROLE==="login"||ROLE==="nolink"||UPL)return;if(document.querySelector(".modal"))return;const ae=document.activeElement;if(ae&&["INPUT","TEXTAREA","SELECT"].includes(ae.tagName))return;sync()},30000);
+}
+
+
+let TXT=1,PHB=null;try{const v=localStorage.getItem("bw_txt");if(v!==null)TXT=+v||0}catch(e){}
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function applyTxt(){const b=document.body;b.classList.toggle("big",TXT===1);b.classList.toggle("xl",TXT===2);b.classList.add("hc")}
+const MYID=()=>ROLE==="staff"&&MYSTAFF?MYSTAFF.id:ROLE;
+function streakOf_(st){
+  const days=rangeDays(60).slice().reverse();let n=0;
+  for(let i=0;i<days.length;i++){const d=days[i];
+    if(S.checkins.some(c=>c.staffId===st.id&&c.day===d)){n++;continue}
+    if(isClosed(st.role,d)||myLeaveOn(st.id,d))continue;
+    if(i===0)continue;
+    break;
+  }
+  return n;
+}
+function greetCard(st){
+  const d=new Date(now()),hr=d.getHours();
+  const g=hr<12?"Good morning ☀️":hr<17?"Good afternoon 🌤️":"Good evening 🌙";
+  const te=hr<12?"శుభోదయం":hr<17?"శుభ మధ్యాహ్నం":"శుభ సాయంత్రం";
+  const tips=["Smile first, then say: Welcome to Bowlin!","Wipe your zone before the first customer comes.","Offer a combo to every group today.","Ask each happy group for a Google review.","Ask for the WhatsApp number at billing.","Weekend rush starts tonight. Be ready by 5 PM.","Keep approaches dry. Clean every spill at once."];
+  const pts=S.myPoints||0,LV=[[0,"ROOKIE"],[30,"PRO"],[60,"SENIOR"],[120,"LEGEND"]];let li=0;for(let i=0;i<LV.length;i++)if(pts>=LV[i][0])li=i;
+  const nx=LV[li+1],fr=nx?(pts-LV[li][0])/(nx[0]-LV[li][0]):1,sk=streakOf_(st);
+  let h='<div class="hero"><div class="hrow"><div class="ring"><svg width="104" height="104" viewBox="0 0 118 118" aria-hidden="true"><circle cx="59" cy="59" r="50" fill="none" stroke="#454545" stroke-width="12"/><circle cx="59" cy="59" r="50" fill="none" stroke="#51F1E3" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+Math.round(fr*314)+' 314" transform="rotate(-90 59 59)"/></svg><div class="rn"><b>'+pts+'</b><span>POINTS</span></div></div><div class="ht"><div class="lv">LEVEL: '+LV[li][1]+(nx?' · '+(nx[0]-pts)+' TO '+nx[1]:'')+'</div><div class="gr">'+g+',<br>'+esc(st.name)+'</div><div class="gs">'+te+' · Is all good? అంతా బాగుందా?</div></div></div><div class="hchips"><span class="chip">🔥 '+(sk?sk+' day streak':'Start your streak today')+'</span></div><div class="tip">💡 '+esc(tips[d.getDay()])+'</div></div>';
+  const bd=S.bdayToday||[];
+  if(bd.length)h+=`<div class="banner g">🎂 Happy Birthday to ${bd.map(esc).join(", ")} today! 🎉</div>`;
+  return h;
+}
+function bookingsCard(){
+  const b=S.bookings;
+  if(b==null)return S.bookingsErr?`<div class="card dk"><h3>🏓 Today's pickleball</h3><div class="sub">Bookings could not load right now.</div></div>`:"";
+  return `<div class="card dk"><h3>🏓 Today's pickleball · ${b.length} booking${b.length===1?"":"s"}</h3>${b.length?`<div class="list">${b.map(x=>`<div><div class="grow"><b>${esc(x.from)} – ${esc(x.to)}</b><div class="sub">${esc(x.name)} · ${esc(x.court)}</div></div>${x.due>0?pill("Collect ₹"+x.due,"late"):pill("Paid ✔","ok")}</div>`).join("")}</div>`:`<div class="sub">No bookings yet today.</div>`}<div class="sub" style="margin-top:6px">From Playo. Refreshes every few minutes.</div></div>`;
+}
+function reviewCard(){
+  const L=(S.reviews||[]).slice();if(!L.length)return "";
+  const me=MYSTAFF&&MYSTAFF.id;
+  L.sort((a,b)=>((b.first||[]).includes(me)?1:0)-((a.first||[]).includes(me)?1:0));
+  return `<div class="card"><h3>⭐ Ask for a Google review</h3><div class="sub">After a happy moment, show the QR and ask politely. Do not offer gifts for reviews.</div><div class="grid g2" style="margin-top:10px">${L.map(x=>`<button class="aq" style="padding:16px 8px;font-size:14px" data-act="qr" data-id="${esc(x.id)}">${x.icon} ${esc(x.name)}<br><small>Show QR</small></button>`).join("")}</div></div>`;
+}
+function bdayIn(md){const p=md.split("-").map(Number),t=new Date(now()),y=t.getFullYear(),base=new Date(y,t.getMonth(),t.getDate());let x=new Date(y,p[0]-1,p[1]);if(x<base)x=new Date(y+1,p[0]-1,p[1]);return Math.round((x-base)/864e5)}
+function bdayCard(st){
+  const md=S.myBday;
+  if(md&&!S.bdayEdit){const p=md.split("-").map(Number);return `<div class="card"><h3>🎂 My birthday</h3><div class="sub">Saved: <b>${p[1]} ${MON[p[0]-1]}</b>. The team will celebrate with you! <u data-act="bdayEdit" style="cursor:pointer">Change</u></div></div>`}
+  return `<div class="card"><h3>🎂 My birthday</h3><div class="sub">Tell us your birthday so we can celebrate with you.</div><div style="display:flex;gap:8px;margin-top:8px"><select id="bdD">${[...Array(31)].map((_,i)=>`<option value="${i+1}">${i+1}</option>`).join("")}</select><select id="bdM">${MON.map((x,i)=>`<option value="${i+1}">${x}</option>`).join("")}</select></div><button class="aq" style="width:100%;margin-top:10px" data-act="saveBday">Save 🎂</button></div>`;
+}
+function bdayAdminCard(){
+  const B=S.birthdays||[];
+  const L=B.map(x=>({id:x.id,name:x.name,md:x.md,n:bdayIn(x.md)})).sort((a,b)=>a.n-b.n);
+  const missing=activeStaff().filter(s=>!B.some(b=>b.id===s.id)).length;
+  if(!L.length&&!missing)return "";
+  return `<div class="card"><h3>🎂 Staff birthdays</h3>${L.length?`<div class="list">${L.slice(0,8).map(x=>`<div><div class="grow"><b>${esc(x.name)}</b><div class="sub">${+x.md.slice(3)} ${MON[+x.md.slice(0,2)-1]}</div></div>${pill(x.n===0?"Today 🎉":x.n===1?"Tomorrow":"in "+x.n+" days",x.n<=7?"late":"wait")}</div>`).join("")}</div>`:""}<div class="sub" style="margin-top:6px">${missing} staff have not added their birthday yet.</div></div>`;
+}
+function starCard(){
+  const L=S.stars||[];if(!L.length)return "";
+  const medal=["🥇","🥈","🥉"];
+  return `<div class="card"><h3>🏆 Star of the Month race</h3><div class="sub">Points for on-time arrival, finished jobs, thank-yous, team feed posts and likes. You have <b>${S.myPoints||0}</b> points this month.</div><div class="list" style="margin-top:8px">${L.slice(0,5).map((b,i)=>`<div><div style="font-size:20px">${medal[i]||i+1}</div><div class="grow"><b>${esc(b.name)}</b></div><b>${b.points}</b></div>`).join("")}</div></div>`;
+}
+function photoCard(){
+  return `<div class="card"><h3>📸 Photo of the day</h3><div class="sub">Take a nice photo of customers having fun (ask their OK first). The whole team will see it.</div>
+  <label class="big" style="margin-top:12px;cursor:pointer">📸 Take photo now<small>ఫోటో తీయండి — camera opens</small><input type="file" id="phIn" accept="image/${"*"}" capture="environment" style="display:none"></label>
+  <label class="big" style="margin-top:10px;cursor:pointer;background:#5a5a5a;padding:14px">📁 Choose from gallery<small>గ్యాలరీ నుండి ఎంచుకోండి</small><input type="file" id="phIn2" accept="image/${"*"}" style="display:none"></label></div>`;
+}
+async function pickPhoto(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  try{
+    PHB=await smallJpeg(f,1600);inp.value="";
+    openSheet(`<h3>📸 Photo of the day</h3><img class="full" src="${URL.createObjectURL(PHB)}" alt=""><label class="f">What is it? (optional)</label><input type="text" id="phCap" maxlength="100" placeholder="Birthday group at lane 3…"><button class="aq" style="width:100%;margin-top:12px;font-size:16px;padding:14px" data-act="postPhoto">Post to team feed ✔</button><label class="gh btn" style="display:block;text-align:center;margin-top:8px;cursor:pointer">↩ Retake photo · మళ్లీ తీయండి<input type="file" id="phIn3" accept="image/${"*"}" capture="environment" style="display:none"></label><button class="gh" style="width:100%;margin-top:8px" data-act="closeSheet">Cancel</button>`);
+  }catch(e){toast("Could not read this photo. Try again.")}
+}
+function feedItem(f,me){
+  const likes=f.likes||[],on=likes.includes(me);
+  const media=f.kind==="video"?`<div data-act="watchVid" data-id="${esc(f.fileId)}" style="position:relative;cursor:pointer"><img class="pic" src="${gth(f.fileId,600)}" alt=""><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:46px;color:#fff;text-shadow:0 2px 8px #000">▶</div></div>`:`<img class="pic" data-act="showImg" data-id="${esc(f.fileId)}" src="${gth(f.fileId,600)}" alt="">`;
+  return `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px">${media}<div style="display:flex;align-items:center;gap:10px;margin-top:8px"><div class="grow"><b>${esc(f.name)}</b><div class="sub">${esc(f.caption||"")} ${dLabel(f.day)}</div></div>${ROLE!=="staff"?`<button class="gh sm" data-act="delFeed" data-id="${esc(f.id)}">🗑</button>`:""}<button class="lk ${on?"on":""}" data-act="like" data-id="${esc(f.id)}">${on?"❤️":"🤍"} ${likes.length}</button></div></div>`;
+}
+function feedCard(){
+  const L=S.feed||[],me=MYID();
+  return `<div class="card fd"><h3>🔥 Team feed</h3><div class="sub">Photos and videos from the team. Tap the heart on the good ones, so we all learn what works.</div>${L.length?L.map(f=>feedItem(f,me)).join(""):`<div class="sub" style="margin-top:8px">Nothing yet. Post the first one!</div>`}</div>`;
+}
+
+const HI={"శుభోదయం":"सुप्रभात","శుభ మధ్యాహ్నం":"शुभ दोपहर","శుభ సాయంత్రం":"शुभ संध्या","అంతా బాగుందా":"सब ठीक है","మళ్లీ తీయండి":"फिर से लें","ఈ రోజు ఎలా ఉన్నారు":"आज आप कैसे हैं","బోర్డు కోడ్":"बोर्ड कोड","ఫోటో తీయండి":"फोटो लें","ముఖం, పిన్ రెండూ కనిపించాలి":"चेहरा और पिन दोनों दिखने चाहिए","పని అయ్యాక, మొత్తం ప్రాంతం కనిపించేలా ఫోటో":"काम पूरा होने पर पूरा एरिया दिखे ऐसी फोटो","పంపండి":"भेजें","టీమ్":"टीम","సెలవు":"छुट्टी","ప్రశంస":"तारीफ़","ధన్యవాదాలు":"धन्यवाद","హాజరు వేయండి":"हाज़िरी लगाएँ","ఫోటో చెక్":"फोटो चेक","హాజరు":"हाज़िरी","నోటీసులు":"सूचनाएँ","లెక్కలు":"गिनती","సమస్య చెప్పండి":"समस्या बताएँ","వీడియో పంపండి, పాయింట్లు సంపాదించండి":"वीडियो भेजें, पॉइंट कमाएँ","వీడియో రికార్డ్ చేయండి":"वीडियो रिकॉर्ड करें","గ్యాలరీ నుండి ఎంచుకోండి":"गैलरी से चुनें"};
+const HIK=Object.keys(HI).sort((a,b)=>b.length-a.length);
+let HT=0;
+function hiApply(){
+  if(!(ROLE==="manager"||(typeof MYSTAFF!=="undefined"&&MYSTAFF&&MYSTAFF.lang==="hi")))return;
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode())){let v=n.nodeValue;if(!/[\u0C00-\u0C7F]/.test(v))continue;let o=v;HIK.forEach(k=>{if(o.indexOf(k)>=0)o=o.split(k).join(HI[k])});if(o!==v)n.nodeValue=o}
+}
+new MutationObserver(()=>{clearTimeout(HT);HT=setTimeout(hiApply,30)}).observe(document.body,{childList:true,subtree:true,characterData:true});
+boot();
+</script>
+</body>
+</html>
