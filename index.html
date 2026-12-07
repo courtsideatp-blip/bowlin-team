@@ -24,7 +24,7 @@ h1,h2,h3{margin:0;font-family:'Archivo Black',Poppins,sans-serif;letter-spacing:
 .top img{height:34px;border-radius:6px;display:block}
 .top .who{margin-left:auto;text-align:right;font-size:12px;color:#cfe;line-height:1.25}
 .top .who b{color:var(--aqua);font-size:14px}
-.tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 0 0;scrollbar-width:none}
+.tabs{display:flex;gap:6px;overflow-x:auto;position:relative;padding:10px 0 0;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tab{flex:0 0 auto;border:0;background:#444;color:#ddd;padding:8px 14px;border-radius:99px;font:600 13px Poppins;cursor:pointer}
 .tab.on{background:var(--aqua);color:#102}
@@ -227,7 +227,18 @@ const th=d=>d&&d.fileId?gth(d.fileId,400):"";
 const fullImg=d=>d&&d.fileId?gth(d.fileId,1600):"";
 const blobB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(b)});
 const isClosed=(role,day)=>((S.cfg.closed||{})[role]||[]).includes(dow(day));
-const taskActive=(t,day)=>(t.roles&&t.roles.length)?t.roles.some(r=>!isClosed(r,day)):true;
+const taskDue=(t,day)=>{const r=t.rec;if(!r||r.t==="daily")return true;const dt=new Date(day+"T12:00:00Z");
+  if(r.t==="week")return (r.days||[]).includes(dt.getUTCDay());
+  if(r.t==="every"){const n=Math.max(1,+r.n||1),f=new Date((r.from||day)+"T12:00:00Z"),df=Math.round((dt-f)/864e5);return df>=0&&df%n===0}
+  if(r.t==="month"){const dim=new Date(Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth()+1,0)).getUTCDate();return dt.getUTCDate()===Math.min(+r.dom||1,dim)}
+  if(r.t==="once")return r.from===day;
+  return true};
+const recText=t=>{const r=t.rec;if(!r||r.t==="daily")return "Every day";
+  if(r.t==="week")return "Every "+(r.days||[]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7)).map(d=>DOWN[d]).join(", ");
+  if(r.t==="every")return "Every "+(+r.n||1)+" days from "+(r.from||"");
+  if(r.t==="month")return "Monthly on day "+(+r.dom||1);
+  if(r.t==="once")return "Only on "+(r.from||"");return ""};
+const taskActive=(t,day)=>taskDue(t,day)&&((t.roles&&t.roles.length)?t.roles.some(r=>!isClosed(r,day)):true);
 
 /* ---------- utils ---------- */
 function toast(m,ms=2600){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),ms)}
@@ -327,7 +338,7 @@ async function requestOff(st,day,reason){
 }
 
 /* ---------- derived stats ---------- */
-function tasksFor(st){return S.cfg.tasks.filter(t=>(t.staff&&t.staff.length)?t.staff.includes(st.id):t.roles.includes(st.role))}
+function tasksFor(st,day){return S.cfg.tasks.filter(t=>(!day||taskDue(t,day))&&((t.staff&&t.staff.length)?t.staff.includes(st.id):t.roles.includes(st.role)))}
 function slotState(task,slot,day,log){
   const n=now(),today=dayOf(n);
   if(log)return log.lateMin>0?"done-late":"done";
@@ -459,7 +470,7 @@ function staffHome(st,today,ci,lv){
   const closedToday=isClosed(st.role,today);
   if(closedToday&&!ci)h=`<div class="banner b">🍽️ The restaurant is closed on Mondays — it is your weekly off. Enjoy! 🌴</div>`+h.replace(/<div class="card"><h3>Good day![\s\S]*?<div style="height:12px"><\/div>/,"");
   h+=noticeCards()+bookingsCard();
-  const tasks=closedToday?[]:tasksFor(st);
+  const tasks=closedToday?[]:tasksFor(st,today);
   if(tasks.length){
     h+=`<div class="card"><h3>Today's photo checks · ఫోటో చెక్</h3><div class="sub">Tap a time when it opens. One photo after you finish.</div>`;
     for(const t of tasks){
@@ -520,16 +531,20 @@ function staffKudos(st){
 }
 
 /* ---------- views: admin (owner & manager) ---------- */
-const ADMIN_TABS_M=[["today","Today"],["videos","Videos"],["board","Notice board"],["clean","Cleanliness"],["team","Team"],["leave","Leave"],["photos","Photos"],["kudos","Thanks"]];
+const ADMIN_TABS_M=[["today","Today"],["jobs","Jobs"],["videos","Videos"],["board","Notice board"],["clean","Cleanliness"],["team","Team"],["leave","Leave"],["photos","Photos"],["kudos","Thanks"]];
 const ADMIN_TABS_O=[...ADMIN_TABS_M,["well","Wellbeing"],["setup","Setup"]];
 function adminApp(){
   const tabs=ROLE==="owner"?ADMIN_TABS_O:ADMIN_TABS_M;
   if(!tabs.some(t=>t[0]===TAB))TAB="today";
   const pend=S.leave.filter(l=>l.status==="pending").length,reqs=0;
   const tabHtml=`<div class="tabs">${tabs.map(([k,l])=>`<button class="tab ${TAB===k?"on":""}" data-act="tab" data-t="${k}">${l}${k==="leave"&&pend?` · ${pend}`:""}${k==="setup"&&reqs?` · ${reqs}`:""}</button>`).join("")}</div>`;
-  const t={videos:adVideos,board:adBoard,today:adToday,clean:adClean,team:adTeam,leave:adLeave,photos:adPhotos,kudos:adKudos,well:adWell,setup:adSetup}[TAB];
+  const t={jobs:adJobs,videos:adVideos,board:adBoard,today:adToday,clean:adClean,team:adTeam,leave:adLeave,photos:adPhotos,kudos:adKudos,well:adWell,setup:adSetup}[TAB];
   const sw=ERR?`<div class="sub" style="text-align:center;margin-top:6px">${esc(ERR)}</div>`:"";
-  return `${header(ROLE==="owner"?"Owner view":"Manager view",fmtT(now())+" · "+dLabel(dayOf(now())),tabHtml)}<main>${TAB==="today"?bookingsCard()+bdayAdminCard():""}${TAB==="videos"?feedCard():""}${t()}${sw}</main>`;
+  return `${header(ROLE==="owner"?"Owner view":"Manager view",fmtT(now())+" · "+dLabel(dayOf(now())),tabHtml)}<main>${TAB==="today"?bookingsCard()+reviewCard()+bdayAdminCard():""}${TAB==="videos"?feedCard():""}${t()}${sw}</main>`;
+}
+function adJobs(){
+  if(!DRAFT)DRAFT=JSON.parse(JSON.stringify(S.cfg));
+  return `<div class="card"><h3>📋 Assign jobs</h3><div class="sub">Create a job, pick the time, how often it repeats and who does it. Staff see it on their Home screen on the right days.</div></div>${jobsCard(DRAFT)}<button class="aq" style="width:100%;font-size:16px;padding:14px" data-act="saveCfg">💾 Save jobs</button>`;
 }
 function adToday(){
   const today=dayOf(now()),n=now(),m=minsOf(n),grace=S.cfg.rules.graceMin;
@@ -554,7 +569,7 @@ function adToday(){
    <div class="stat ${away?"bad":""}"><b>${away}</b><span>Not in yet (past start)</span></div>
    <div class="stat"><b>${onl}</b><span>On leave</span></div></div>
   <div class="grid g2" style="margin-bottom:12px"><div class="stat good"><b>${done}/${slots.length}</b><span>Cleaning photos today</span></div><div class="stat ${missed?"bad":""}"><b>${missed}</b><span>Missed slots</span></div></div>
-  <div class="card"><div class="sub">Tap any photo to look closer. Reused or suspicious photos show ⚠ automatically. To have Claude inspect the photos for cleanliness, ask in your Bowlin chat: "review today's staff photos".</div></div>
+  <div class="card"><div class="sub">Tap any photo to look closer. Reused or suspicious photos show ⚠ automatically.</div></div>
   ${S.cfg.rules.requireCode?`<div class="banner y">📋 Entrance board code today: <span style="font:400 22px 'Archivo Black'">${codeFor(today)}</span> — write it on the board at the entrance.</div>`:""}
   <div class="card"><h3>Attendance</h3><div class="list">${rows.map(r=>`<div>${avatar(r.s,r.ci)}<div class="grow"><b>${esc(r.s.name)}</b><div class="sub">${esc(r.s.title||ROLES[r.s.role])}${r.s.start?" · starts "+t12(r.s.start):""}</div>${r.ci?`<div style="margin-top:3px">${flagPills(r.ci)}${r.ci.ai?pill("AI "+r.ci.ai.score+"/10",r.ci.ai.verdict==="pass"?"ok":"late"):""}${dupFlag(r.ci)?pill("⚠ Possible reused photo","no"):""}</div>`:""}</div>${pill(r.txt,r.st)}</div>`).join("")}</div></div>
   <div class="card"><h3>Cleaning schedule today</h3>${S.cfg.tasks.filter(t=>taskActive(t,today)).map(t=>`<div style="margin-bottom:10px"><b>${t.icon||""} ${esc(t.name)}</b><div class="slots">${t.times.map(sl=>{const log=S.tasklogs.find(x=>x.id===`${today}_${t.id}_${sl}`);const s=slotState(t,sl,today,log);const cls=log?(log.lateMin>0?"late":"done"):(s==="late"?"miss":s==="open"?"open":"up");return `<button class="slot ${cls}" ${log?`data-act="photo" data-kind="task" data-id="${esc(log.id)}"`:'data-act="noop"'}>${t12(sl)}<small>${log?esc(log.name)+(log.ai?` · ${log.ai.score}/10`:""):s==="late"?"Missed":s==="open"?"Open":"Later"}</small></button>`}).join("")}</div></div>`).join("")}</div>`;
@@ -572,7 +587,7 @@ function adClean(){
   });
   const bad=S.tasklogs.filter(d=>days.includes(d.day)&&d.ai&&(d.ai.verdict!=="pass"||d.ai.score<=5)).sort((a,b)=>b.ts-a.ts).slice(0,12);
   return `<div class="card"><h3>Last 7 days by area</h3>${stat.map(x=>`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><b>${x.t.icon||""} ${esc(x.t.name)}</b><span class="sub">${x.done}/${x.exp} photos${x.avg!=null?" · AI "+x.avg.toFixed(1)+"/10":""}</span></div><div class="bar"><i style="width:${x.exp?Math.round(100*x.done/x.exp):0}%;${x.exp&&x.done/x.exp<.7?"background:var(--red)":""}"></i></div></div>`).join("")}</div>
-  <div class="card"><h3>Needs attention</h3>${bad.length?`<div class="list">${bad.map(d=>`<div>${avatar({name:d.name},d)}<div class="grow"><b>${esc(d.taskName)} · ${dLabel(d.day)} ${t12(d.slot)}</b><div class="sub">${esc(d.name)} · ${esc((d.ai.issues||[]).join("; ")||d.ai.scene)}</div></div>${pill(d.ai.score+"/10","no")}</div>`).join("")}</div>`:`<div class="sub">Nothing flagged. Tap "Review photos with Claude" on Today to check new photos.</div>`}</div>`;
+  <div class="card"><h3>Needs attention</h3>${bad.length?`<div class="list">${bad.map(d=>`<div>${avatar({name:d.name},d)}<div class="grow"><b>${esc(d.taskName)} · ${dLabel(d.day)} ${t12(d.slot)}</b><div class="sub">${esc(d.name)} · ${esc((d.ai.issues||[]).join("; ")||d.ai.scene)}</div></div>${pill(d.ai.score+"/10","no")}</div>`).join("")}</div>`:`<div class="sub">Nothing flagged.</div>`}</div>`;
 }
 function adTeam(){
   const n=SUBTAB.team||14;
@@ -639,6 +654,25 @@ function adWell(){
 /* setup */
 let DRAFT=null,LINKLOAD=false;
 async function loadLinks(){if(LINKLOAD)return;LINKLOAD=true;try{const r=await api("links");if(r.ok){S.links=r}}catch(e){}LINKLOAD=false;render()}
+function recEditor(t,i){
+  const r=t.rec||{t:"daily"},ty=r.t||"daily";
+  const types=[["daily","Every day"],["week","Weekly"],["every","Every N days"],["month","Monthly"],["once","One day only"]];
+  let h=`<label class="f">How often</label><div class="chips">${types.map(([k,l])=>`<span class="chip ${ty===k?"on":""}" data-act="recType" data-i="${i}" data-r="${k}">${l}</span>`).join("")}</div>`;
+  if(ty==="week")h+=`<div class="chips" style="margin-top:6px">${[1,2,3,4,5,6,0].map(d=>`<span class="chip ${(r.days||[]).includes(d)?"on":""}" data-act="recDay" data-i="${i}" data-d="${d}">${DOWN[d]}</span>`).join("")}</div>`;
+  if(ty==="every")h+=`<div class="grid g2" style="margin-top:6px"><div><label class="f">Every … days</label><input type="number" min="2" max="365" data-d="tasks.${i}.rec.n" value="${+r.n||15}"></div><div><label class="f">First day</label><input type="date" data-d="tasks.${i}.rec.from" value="${esc(r.from||"")}"></div></div>`;
+  if(ty==="month")h+=`<label class="f">Day of the month (1 to 31)</label><input type="number" min="1" max="31" data-d="tasks.${i}.rec.dom" value="${+r.dom||1}">`;
+  if(ty==="once")h+=`<label class="f">Date</label><input type="date" data-d="tasks.${i}.rec.from" value="${esc(r.from||"")}">`;
+  return h;
+}
+function jobsCard(c){
+  return `<div class="card"><h3>🧽 Jobs and photo checks</h3><div class="sub">Each job has a time and needs one photo from the person who does it. Choose how often it repeats and who it is for.</div>
+   ${c.tasks.map((t,i)=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="display:flex;gap:6px"><input type="text" data-d="tasks.${i}.icon" value="${esc(t.icon||"")}" style="max-width:56px"><input type="text" data-d="tasks.${i}.name" value="${esc(t.name)}"><button class="gh sm" data-act="delTask" data-i="${i}">✕</button></div>
+   ${recEditor(t,i)}<label class="f">Times (24h, comma separated)</label><input type="text" data-d="tasks.${i}.times" data-list="1" value="${esc(t.times.join(", "))}">
+   <label class="f">Who</label><div class="chips">${Object.keys(ROLES).map(r=>`<span class="chip ${t.roles.includes(r)?"on":""}" data-act="taskRole" data-i="${i}" data-r="${r}">${esc(ROLES[r])}</span>`).join("")}</div>
+   <label class="f">Specific people (pick names to give this job ONLY to them; leave empty to use the teams above)</label><div class="chips">${S.cfg.staff.filter(s=>s.active!==false).map(s=>`<span class="chip ${(t.staff||[]).includes(s.id)?"on":""}" data-act="taskStaff" data-i="${i}" data-s="${esc(s.id)}">${esc(s.name)}</span>`).join("")}</div>
+   <label class="f">Checklist (one per line)</label><textarea data-d="tasks.${i}.items" data-lines="1">${esc(t.items.join("\n"))}</textarea></div>`).join("")}
+   <button class="gh" style="margin-top:10px" data-act="addTask">+ Add job</button></div>`;
+}
 function adSetup(){
   if(!DRAFT)DRAFT=JSON.parse(JSON.stringify(S.cfg));
   if(!S.links&&ROLE==="owner")loadLinks();
@@ -664,13 +698,7 @@ function adSetup(){
   <div class="card"><h3>👥 Staff</h3>${c.staff.map((s,i)=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="grid g2"><input type="text" data-d="staff.${i}.name" value="${esc(s.name)}"><select data-d="staff.${i}.role">${Object.keys(ROLES).map(r=>`<option value="${r}" ${s.role===r?"selected":""}>${esc(ROLES[r])}</option>`).join("")}</select></div>
    <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="text" data-d="staff.${i}.title" value="${esc(s.title||"")}" placeholder="Job title"><input type="time" data-d="staff.${i}.start" value="${esc(s.start||"")}" style="max-width:130px"><label style="white-space:nowrap;font-size:12px"><input type="checkbox" data-d="staff.${i}.active" ${s.active!==false?"checked":""}> Active</label></div></div>`).join("")}
    <button class="gh" style="margin-top:10px" data-act="addStaff">+ Add staff</button></div>
-  <div class="card"><h3>🧽 Cleaning photo jobs</h3><div class="sub">Each time slot needs one photo from someone in the chosen teams.</div>
-   ${c.tasks.map((t,i)=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="display:flex;gap:6px"><input type="text" data-d="tasks.${i}.icon" value="${esc(t.icon||"")}" style="max-width:56px"><input type="text" data-d="tasks.${i}.name" value="${esc(t.name)}"><button class="gh sm" data-act="delTask" data-i="${i}">✕</button></div>
-   <label class="f">Times (24h, comma separated)</label><input type="text" data-d="tasks.${i}.times" data-list="1" value="${esc(t.times.join(", "))}">
-   <label class="f">Who</label><div class="chips">${Object.keys(ROLES).map(r=>`<span class="chip ${t.roles.includes(r)?"on":""}" data-act="taskRole" data-i="${i}" data-r="${r}">${esc(ROLES[r])}</span>`).join("")}</div>
-   <label class="f">Specific people (pick names to give this job ONLY to them; leave empty to use the teams above)</label><div class="chips">${S.cfg.staff.filter(s=>s.active!==false).map(s=>`<span class="chip ${(t.staff||[]).includes(s.id)?"on":""}" data-act="taskStaff" data-i="${i}" data-s="${esc(s.id)}">${esc(s.name)}</span>`).join("")}</div>
-   <label class="f">Checklist (one per line)</label><textarea data-d="tasks.${i}.items" data-lines="1">${esc(t.items.join("\n"))}</textarea></div>`).join("")}
-   <button class="gh" style="margin-top:10px" data-act="addTask">+ Add job</button></div>
+  ${jobsCard(c)}
   <button class="aq" style="width:100%;font-size:16px;padding:14px" data-act="saveCfg">💾 Save settings</button>`;
 }
 
@@ -683,7 +711,7 @@ function showPhoto(kind,id){
    <div class="sub">${esc(d.name)} · ${fmtFull(d.ts)}</div>
    <img class="full" src="${fullImg(d)}" onerror="this.onerror=null;this.src='${th(d)}'" alt="">
    ${adm?`<div>${flagPills(d)} ${dupFlag(d)?pill("⚠ Possible reused photo","no"):""} ${d.ageMin!=null?pill("Photo age "+d.ageMin+" min","wait"):""}</div>
-   ${d.ai?`<div class="card" style="margin-top:8px;background:#f4fbfa"><b>🤖 Claude: ${d.ai.score}/10 · ${esc(d.ai.verdict)}</b><div class="sub">${esc(d.ai.scene)}</div>${(d.ai.issues||[]).map(i=>`<div class="warn" style="font-size:12.5px">• ${esc(i)}</div>`).join("")}</div>`:`<div class="sub" style="margin-top:6px">Not reviewed by Claude yet.</div>`}
+   ${d.ai?`<div class="card" style="margin-top:8px;background:#f4fbfa"><b>🔍 Review: ${d.ai.score}/10 · ${esc(d.ai.verdict)}</b><div class="sub">${esc(d.ai.scene)}</div>${(d.ai.issues||[]).map(i=>`<div class="warn" style="font-size:12.5px">• ${esc(i)}</div>`).join("")}</div>`:`<div class="sub" style="margin-top:6px">Not reviewed yet.</div>`}
    ${d.kind==="task"?`<div class="sub" style="margin-top:6px">Ticked: ${esc((d.items||[]).join(" · "))}</div>`:""}
    ${d.review?`<div class="banner ${d.review.status==="ok"?"g":"r"}">Owner/manager: ${esc(d.review.status)}${d.review.note?" · "+esc(d.review.note):""}</div>`:""}
    <div style="display:flex;gap:8px;margin-top:10px"><button class="aq sm" data-act="mark" data-kind="${d.kind}" data-id="${esc(d.id)}" data-v="ok">✔ OK</button><button class="rd sm" data-act="mark" data-kind="${d.kind}" data-id="${esc(d.id)}" data-v="rejected">✕ Not accepted</button></div>`:""}
@@ -779,10 +807,13 @@ const ACTS={
   addStaff(){DRAFT.staff.push({id:"s"+Date.now().toString(36),name:"New staff",role:"gaming",title:"",start:"11:00",active:true});render()},
   addTask(){DRAFT.tasks.push({id:"t"+Date.now().toString(36),name:"New job",icon:"🧽",roles:["house"],times:["12:00"],items:["Area clean"]});render()},
   delTask(el){DRAFT.tasks.splice(+el.dataset.i,1);render()},
+  recType(el){const t=DRAFT.tasks[+el.dataset.i],k=el.dataset.r,td=dayOf(now());
+    t.rec=k==="daily"?{t:"daily"}:k==="week"?{t:"week",days:[1]}:k==="every"?{t:"every",n:15,from:td}:k==="month"?{t:"month",dom:1}:{t:"once",from:addD(td,1)};render()},
+  recDay(el){const t=DRAFT.tasks[+el.dataset.i],d=+el.dataset.d;t.rec=t.rec||{t:"week",days:[]};const a=t.rec.days||[];t.rec.days=a.includes(d)?a.filter(x=>x!==d):[...a,d];render()},
   taskStaff(el){const t=DRAFT.tasks[+el.dataset.i],s=el.dataset.s;t.staff=t.staff||[];t.staff=t.staff.includes(s)?t.staff.filter(x=>x!==s):[...t.staff,s];render()},
   taskRole(el){const t=DRAFT.tasks[+el.dataset.i],r=el.dataset.r;t.roles=t.roles.includes(r)?t.roles.filter(x=>x!==r):[...t.roles,r];render()},
   async saveCfg(){
-    try{DRAFT.v=(DRAFT.v||1)+1;const r=await api("saveConfig",{cfg:DRAFT});if(r.ok){toast("Saved ✔");DRAFT=null;S.links=null;await sync()}else toast(r.error)}catch(e){toast("Could not save settings")}
+    try{DRAFT.v=(DRAFT.v||1)+1;const r=await api("saveConfig",{cfg:DRAFT});if(r.ok){toast("Saved ✔");DRAFT=null;S.links=null;await sync()}else toast(r.error||"Could not save")}catch(e){toast("Could not save settings")}
   }
 };
 const confirm_=m=>{try{return window.confirm(m)}catch(e){return true}};
@@ -928,8 +959,8 @@ document.addEventListener("change",async e=>{
 let rq=0;
 function render(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;draw()})}
 function draw(){
-  const ae=document.activeElement;if(ae&&["INPUT","TEXTAREA","SELECT"].includes(ae.tagName)&&$("#app").contains(ae)&&(TAB==="setup"||ROLE==="login"))return;
-  const sy=window.scrollY;let html="";
+  const ae=document.activeElement;if(ae&&["INPUT","TEXTAREA","SELECT"].includes(ae.tagName)&&$("#app").contains(ae)&&(TAB==="setup"||TAB==="jobs"||ROLE==="login"))return;
+  const sy=window.scrollY;const oldTabs=document.querySelector(".tabs"),tsl=oldTabs?oldTabs.scrollLeft:0;let html="";
   if(ROLE==="boot")html=`<div style="padding:40px;text-align:center;color:#888">Loading…</div>`;
   else if(ROLE==="nolink")html=`${header("Bowlin Team Hub","")}<main><div class="banner y">Please open your <b>personal link</b> that the owner sent you on WhatsApp. If you can't find it, ask the owner.</div></main>`;
   else if(ROLE==="login")html=`${header("Dashboard","Owner · Manager")}<main><div class="card"><h3>Enter your code</h3><div class="sub">This page is private for the owner and manager.</div><input type="text" id="codeIn2" autocapitalize="characters" autocomplete="off" placeholder="Code" style="margin-top:10px"><button class="aq" style="width:100%;margin-top:10px;font-size:16px;padding:14px" data-act="login">Open dashboard</button>${ERR?`<div class="banner r" style="margin-top:10px">${esc(ERR)}</div>`:""}</div></main>`;
@@ -937,6 +968,7 @@ function draw(){
   else html=adminApp();
   $("#app").innerHTML=html;
   const ci2=$("#codeIn2");if(ci2&&!ci2.dataset.k){ci2.dataset.k=1;ci2.addEventListener("keydown",e=>{if(e.key==="Enter")ACTS.login()})}
+  const nt=document.querySelector(".tabs");if(nt){nt.scrollLeft=tsl;const on=nt.querySelector(".on");if(on){const l=on.offsetLeft,r=l+on.offsetWidth;if(l<nt.scrollLeft+8||r>nt.scrollLeft+nt.clientWidth-8)nt.scrollLeft=Math.max(0,l-(nt.clientWidth-on.offsetWidth)/2)}}
   window.scrollTo(0,sy);
 }
 async function boot(){
