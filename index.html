@@ -542,9 +542,11 @@ function adminApp(){
   const sw=ERR?`<div class="sub" style="text-align:center;margin-top:6px">${esc(ERR)}</div>`:"";
   return `${header(ROLE==="owner"?"Owner view":"Manager view",fmtT(now())+" · "+dLabel(dayOf(now())),tabHtml)}<main>${TAB==="today"?bookingsCard()+reviewCard()+bdayAdminCard():""}${TAB==="videos"?feedCard():""}${t()}${sw}</main>`;
 }
+function historyCard(){const h=((DRAFT||S.cfg).history||[]).slice().reverse().slice(0,15);return `<div class="card"><h3>🕘 Change history</h3>${h.length?`<div class="list">${h.map(x=>`<div><div class="grow"><b>${esc(x.text)}</b><div class="sub">${dLabel(dayOf(x.ts))} ${fmtT(x.ts)} · ${esc(x.by==="owner"?"Owner":"Manager")}</div></div></div>`).join("")}</div>`:`<div class="sub">No changes recorded yet. Every save is listed here.</div>`}</div>`}
 function adJobs(){
   if(!DRAFT)DRAFT=JSON.parse(JSON.stringify(S.cfg));
-  return `<div class="card"><h3>📋 Assign jobs</h3><div class="sub">Create a job, pick the time, how often it repeats and who does it. Staff see it on their Home screen on the right days.</div></div>${jobsCard(DRAFT)}<button class="aq" style="width:100%;font-size:16px;padding:14px" data-act="saveCfg">💾 Save jobs</button>`;
+  const drafts=ROLE==="owner"&&(DRAFT.drafts||[]).length?jobsCard(DRAFT,"drafts",{title:"📝 Drafts (staff cannot see these)",sub:"Check each draft, then tap Publish. After that tap Save at the bottom to make it live.",noAdd:true}):"";
+  return `<div class="card"><h3>📋 Assign jobs</h3><div class="sub">Create a job, pick the time, how often it repeats and who does it. ${ROLE==="owner"?"New jobs start as drafts. Staff see a job only after you publish it and tap Save.":"Staff see it on their Home screen on the right days."}</div></div>${jobsCard(DRAFT,"tasks",{title:"✅ Live jobs"})}${drafts}${historyCard()}<button class="aq" style="width:100%;font-size:16px;padding:14px" data-act="saveCfg">💾 Save</button>`;
 }
 function adToday(){
   const today=dayOf(now()),n=now(),m=minsOf(n),grace=S.cfg.rules.graceMin;
@@ -653,33 +655,34 @@ function adWell(){
 }
 /* setup */
 let DRAFT=null,LINKLOAD=false;
+function siteBase(fallback){try{if(/\.github\.io$/.test(location.hostname))return location.href.split(/[?#]/)[0]}catch(e){}return fallback}
 async function loadLinks(){if(LINKLOAD)return;LINKLOAD=true;try{const r=await api("links");if(r.ok){S.links=r}}catch(e){}LINKLOAD=false;render()}
-function recEditor(t,i){
+function recEditor(t,i,k0){k0=k0||"tasks";
   const r=t.rec||{t:"daily"},ty=r.t||"daily";
   const types=[["daily","Every day"],["week","Weekly"],["every","Every N days"],["month","Monthly"],["once","One day only"]];
-  let h=`<label class="f">How often</label><div class="chips">${types.map(([k,l])=>`<span class="chip ${ty===k?"on":""}" data-act="recType" data-i="${i}" data-r="${k}">${l}</span>`).join("")}</div>`;
-  if(ty==="week")h+=`<div class="chips" style="margin-top:6px">${[1,2,3,4,5,6,0].map(d=>`<span class="chip ${(r.days||[]).includes(d)?"on":""}" data-act="recDay" data-i="${i}" data-d="${d}">${DOWN[d]}</span>`).join("")}</div>`;
-  if(ty==="every")h+=`<div class="grid g2" style="margin-top:6px"><div><label class="f">Every … days</label><input type="number" min="2" max="365" data-d="tasks.${i}.rec.n" value="${+r.n||15}"></div><div><label class="f">First day</label><input type="date" data-d="tasks.${i}.rec.from" value="${esc(r.from||"")}"></div></div>`;
-  if(ty==="month")h+=`<label class="f">Day of the month (1 to 31)</label><input type="number" min="1" max="31" data-d="tasks.${i}.rec.dom" value="${+r.dom||1}">`;
-  if(ty==="once")h+=`<label class="f">Date</label><input type="date" data-d="tasks.${i}.rec.from" value="${esc(r.from||"")}">`;
+  let h=`<label class="f">How often</label><div class="chips">${types.map(([k,l])=>`<span class="chip ${ty===k?"on":""}" data-act="recType" data-k="${k0}" data-i="${i}" data-r="${k}">${l}</span>`).join("")}</div>`;
+  if(ty==="week")h+=`<div class="chips" style="margin-top:6px">${[1,2,3,4,5,6,0].map(d=>`<span class="chip ${(r.days||[]).includes(d)?"on":""}" data-act="recDay" data-k="${k0}" data-i="${i}" data-d="${d}">${DOWN[d]}</span>`).join("")}</div>`;
+  if(ty==="every")h+=`<div class="grid g2" style="margin-top:6px"><div><label class="f">Every … days</label><input type="number" min="2" max="365" data-d="${k0}.${i}.rec.n" value="${+r.n||15}"></div><div><label class="f">First day</label><input type="date" data-d="${k0}.${i}.rec.from" value="${esc(r.from||"")}"></div></div>`;
+  if(ty==="month")h+=`<label class="f">Day of the month (1 to 31)</label><input type="number" min="1" max="31" data-d="${k0}.${i}.rec.dom" value="${+r.dom||1}">`;
+  if(ty==="once")h+=`<label class="f">Date</label><input type="date" data-d="${k0}.${i}.rec.from" value="${esc(r.from||"")}">`;
   return h;
 }
-function jobsCard(c){
-  return `<div class="card"><h3>🧽 Jobs and photo checks</h3><div class="sub">Each job has a time and needs one photo from the person who does it. Choose how often it repeats and who it is for.</div>
-   ${c.tasks.map((t,i)=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="display:flex;gap:6px"><input type="text" data-d="tasks.${i}.icon" value="${esc(t.icon||"")}" style="max-width:56px"><input type="text" data-d="tasks.${i}.name" value="${esc(t.name)}"><button class="gh sm" data-act="delTask" data-i="${i}">✕</button></div>
-   ${recEditor(t,i)}<label class="f">Times (24h, comma separated)</label><input type="text" data-d="tasks.${i}.times" data-list="1" value="${esc(t.times.join(", "))}">
-   <label class="f">Who</label><div class="chips">${Object.keys(ROLES).map(r=>`<span class="chip ${t.roles.includes(r)?"on":""}" data-act="taskRole" data-i="${i}" data-r="${r}">${esc(ROLES[r])}</span>`).join("")}</div>
-   <label class="f">Specific people (pick names to give this job ONLY to them; leave empty to use the teams above)</label><div class="chips">${S.cfg.staff.filter(s=>s.active!==false).map(s=>`<span class="chip ${(t.staff||[]).includes(s.id)?"on":""}" data-act="taskStaff" data-i="${i}" data-s="${esc(s.id)}">${esc(s.name)}</span>`).join("")}</div>
-   <label class="f">Checklist (one per line)</label><textarea data-d="tasks.${i}.items" data-lines="1">${esc(t.items.join("\n"))}</textarea></div>`).join("")}
-   <button class="gh" style="margin-top:10px" data-act="addTask">+ Add job</button></div>`;
+function jobsCard(c,k0,opt){k0=k0||"tasks";opt=opt||{};const list=c[k0]||[];
+  return `<div class="card"><h3>${opt.title||"🧽 Jobs and photo checks"}</h3><div class="sub">${opt.sub||"Each job has a time and needs one photo from the person who does it. Choose how often it repeats and who it is for."}</div>
+   ${list.map((t,i)=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="display:flex;gap:6px"><input type="text" data-d="${k0}.${i}.icon" value="${esc(t.icon||"")}" style="max-width:56px"><input type="text" data-d="${k0}.${i}.name" value="${esc(t.name)}"><button class="gh sm" data-act="delTask" data-k="${k0}" data-i="${i}">✕</button></div>
+   ${recEditor(t,i,k0)}<label class="f">Times (24h, comma separated)</label><input type="text" data-d="${k0}.${i}.times" data-list="1" value="${esc(t.times.join(", "))}">
+   <label class="f">Who</label><div class="chips">${Object.keys(ROLES).map(r=>`<span class="chip ${t.roles.includes(r)?"on":""}" data-act="taskRole" data-k="${k0}" data-i="${i}" data-r="${r}">${esc(ROLES[r])}</span>`).join("")}</div>
+   <label class="f">Specific people (pick names to give this job ONLY to them; leave empty to use the teams above)</label><div class="chips">${S.cfg.staff.filter(s=>s.active!==false).map(s=>`<span class="chip ${(t.staff||[]).includes(s.id)?"on":""}" data-act="taskStaff" data-k="${k0}" data-i="${i}" data-s="${esc(s.id)}">${esc(s.name)}</span>`).join("")}</div>
+   <label class="f">Checklist (one per line)</label><textarea data-d="${k0}.${i}.items" data-lines="1">${esc(t.items.join("\n"))}</textarea><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">${k0==="drafts"?`<button class="aq sm" data-act="publishDraft" data-i="${i}">✅ Publish to staff</button>`:""}<button class="gh sm" data-act="dupTask" data-k="${k0}" data-i="${i}">⧉ Duplicate as draft</button></div></div>`).join("")}
+   ${opt.noAdd?"":`<button class="gh" style="margin-top:10px" data-act="addTask">+ Add job${ROLE==="owner"?" (saved as a draft)":""}</button>`}</div>`;
 }
-function adSetup(){
+function adSetupAll(){
   if(!DRAFT)DRAFT=JSON.parse(JSON.stringify(S.cfg));
   if(!S.links&&ROLE==="owner")loadLinks();
   const c=DRAFT,L=S.links;
   return `<div class="card"><h3>📲 Staff links</h3><div class="sub">Every person has their own link. Send it on WhatsApp — they just tap it and use it. No login, no app. Please don't post these in a group.</div>
-   ${L?L.links.map(x=>{const url=L.base+"?k="+x.k;const msg="Hi "+x.name+", this is your personal Bowlin staff link for attendance, cleaning photos and leave. Please keep it private: "+url;return `<div style="padding:8px 0;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b class="grow">${esc(x.name)}</b><a class="btn aq sm" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="https:\/\/wa.me/?text=${encodeURIComponent(msg)}">WhatsApp</a><button class="gh sm" data-act="showLink" data-u="${esc(url)}">Show</button><button class="gh sm" data-act="resetLink" data-id="${esc(x.staffId)}">Reset</button></div>`}).join(""):`<div class="sub" style="margin-top:8px">Loading links…</div>`}</div>
-  ${L?`<div class="card"><h3>🔑 Dashboard</h3><div class="sub">Dashboard link (owner and manager): </div><div style="word-break:break-all;font-weight:600;margin:4px 0 8px">${esc(L.base+"?p=dash")}</div>
+   ${L?L.links.map(x=>{const url=siteBase(L.base)+"?k="+x.k;const msg="Hi "+x.name+", this is your personal Bowlin staff link for attendance, cleaning photos and leave. Please keep it private: "+url;return `<div style="padding:8px 0;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b class="grow">${esc(x.name)}</b><a class="btn aq sm" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="https:\/\/wa.me/?text=${encodeURIComponent(msg)}">WhatsApp</a><button class="gh sm" data-act="showLink" data-u="${esc(url)}">Show</button><button class="gh sm" data-act="resetLink" data-id="${esc(x.staffId)}">Reset</button></div>`}).join(""):`<div class="sub" style="margin-top:8px">Loading links…</div>`}</div>
+  ${L?`<div class="card"><h3>🔑 Dashboard</h3><div class="sub">Dashboard link (owner and manager): </div><div style="word-break:break-all;font-weight:600;margin:4px 0 8px">${esc(siteBase(L.base)+"?p=dash")}</div>
    <label class="f">Owner code (keep private)</label><input type="text" id="codeO" value="${esc(L.ownerCode)}">
    <label class="f">Manager code (give to Chetri)</label><input type="text" id="codeM" value="${esc(L.managerCode)}">
    <button class="gh" style="margin-top:10px" data-act="saveCodes">Save codes</button></div>`:""}
@@ -698,8 +701,22 @@ function adSetup(){
   <div class="card"><h3>👥 Staff</h3>${c.staff.map((s,i)=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="grid g2"><input type="text" data-d="staff.${i}.name" value="${esc(s.name)}"><select data-d="staff.${i}.role">${Object.keys(ROLES).map(r=>`<option value="${r}" ${s.role===r?"selected":""}>${esc(ROLES[r])}</option>`).join("")}</select></div>
    <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="text" data-d="staff.${i}.title" value="${esc(s.title||"")}" placeholder="Job title"><input type="time" data-d="staff.${i}.start" value="${esc(s.start||"")}" style="max-width:130px"><label style="white-space:nowrap;font-size:12px"><input type="checkbox" data-d="staff.${i}.active" ${s.active!==false?"checked":""}> Active</label></div></div>`).join("")}
    <button class="gh" style="margin-top:10px" data-act="addStaff">+ Add staff</button></div>
-  ${jobsCard(c)}
-  <button class="aq" style="width:100%;font-size:16px;padding:14px" data-act="saveCfg">💾 Save settings</button>`;
+  `;
+}
+let SETSEC="staff";
+function countsCard(c){c.counts=c.counts||[];return `<div class="card"><h3>📦 Counts and stock</h3><div class="sub">Things staff count (oil, balls, gifts). The person counts and types a number. You get an alert when it falls below the minimum.</div>${c.counts.map((x,i)=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="display:flex;gap:6px"><input type="text" data-d="counts.${i}.icon" value="${esc(x.icon||"")}" style="max-width:56px"><input type="text" data-d="counts.${i}.name" value="${esc(x.name)}"><button class="gh sm" data-act="delCount" data-i="${i}">✕</button></div><div class="grid g2"><div><label class="f">Unit</label><input type="text" data-d="counts.${i}.unit" value="${esc(x.unit||"")}"></div><div><label class="f">Minimum before alert</label><input type="number" min="0" data-d="counts.${i}.min" value="${+x.min||0}"></div></div><label class="f">How often</label><input type="text" data-d="counts.${i}.freq" value="${esc(x.freq||"")}"><label class="f">Who counts it</label><div class="chips">${S.cfg.staff.filter(s=>s.active!==false).map(s=>`<span class="chip ${(x.staff||[]).includes(s.id)?"on":""}" data-act="countStaff" data-i="${i}" data-s="${esc(s.id)}">${esc(s.name)}</span>`).join("")}</div></div>`).join("")}<button class="gh" style="margin-top:10px" data-act="addCount">+ Add count item</button></div>`}
+function adSetup(){
+  if(!DRAFT)DRAFT=JSON.parse(JSON.stringify(S.cfg));
+  const parts=adSetupAll().split(/(?=<div class="card"><h3>)/).filter(x=>x.trim());
+  const has=(x,w)=>w.some(k=>x.indexOf(k)>=0);
+  const secs={links:["Staff links","Dashboard"],staff:["👥 Staff"],schedules:["Closed days"],rules:["Photo rules","Leave rules"]};
+  const names=[["staff","👥 Staff"],["tasks","🧽 Tasks"],["schedules","🗓️ Schedules"],["counts","📦 Counts and stock"],["links","📲 Staff links"],["rules","📏 Rules"]];
+  const chips=`<div class="chips" style="margin-bottom:12px">${names.map(([k,l])=>`<span class="chip ${SETSEC===k?"on":""}" data-act="setSec" data-k="${k}">${l}</span>`).join("")}</div>`;
+  let body="";
+  if(SETSEC==="tasks")body=jobsCard(DRAFT,"tasks",{title:"✅ Live jobs"})+(ROLE==="owner"&&(DRAFT.drafts||[]).length?jobsCard(DRAFT,"drafts",{title:"📝 Drafts (staff cannot see these)",sub:"Publish a draft, then tap Save.",noAdd:true}):"")+historyCard();
+  else if(SETSEC==="counts")body=countsCard(DRAFT);
+  else body=parts.filter(x=>has(x,secs[SETSEC]||[])).join("");
+  return chips+body+(SETSEC==="links"?"":`<button class="aq" style="width:100%;font-size:16px;padding:14px" data-act="saveCfg">💾 Save</button>`);
 }
 
 /* ---------- modals ---------- */
@@ -805,15 +822,21 @@ const ACTS={
   async saveCodes(){try{const r=await api("setCodes",{ownerCode:$("#codeO").value.trim(),managerCode:$("#codeM").value.trim()});if(r.ok){toast("Saved ✔");try{const o=$("#codeO").value.trim();if(o.length>=6){AUTH.code=o;sessionStorage.setItem("bw_code",o)}}catch(e){}S.links=null;loadLinks()}}catch(e){toast("Could not save")}},
   closedDay(el){const c=DRAFT.closed=DRAFT.closed||{};const r=el.dataset.r,d=+el.dataset.d;const a=c[r]||[];c[r]=a.includes(d)?a.filter(x=>x!==d):[...a,d];render()},
   addStaff(){DRAFT.staff.push({id:"s"+Date.now().toString(36),name:"New staff",role:"gaming",title:"",start:"11:00",active:true});render()},
-  addTask(){DRAFT.tasks.push({id:"t"+Date.now().toString(36),name:"New job",icon:"🧽",roles:["house"],times:["12:00"],items:["Area clean"]});render()},
-  delTask(el){DRAFT.tasks.splice(+el.dataset.i,1);render()},
-  recType(el){const t=DRAFT.tasks[+el.dataset.i],k=el.dataset.r,td=dayOf(now());
+  addTask(){const j={id:"t"+Date.now().toString(36),name:"New job",icon:"🧽",roles:["house"],times:["12:00"],items:["Area clean"]};if(ROLE==="owner"){DRAFT.drafts=DRAFT.drafts||[];DRAFT.drafts.push(j);toast("Added as a draft. Staff cannot see it until you publish.")}else DRAFT.tasks.push(j);render()},
+  dupTask(el){const src=(DRAFT[el.dataset.k||"tasks"]||[])[+el.dataset.i];if(!src)return;const j=JSON.parse(JSON.stringify(src));j.id="t"+Date.now().toString(36);j.name=src.name+" (copy)";if(ROLE==="owner"){DRAFT.drafts=DRAFT.drafts||[];DRAFT.drafts.push(j);toast("Copied as a draft")}else{DRAFT.tasks.push(j);toast("Copied")}render()},
+  publishDraft(el){const i=+el.dataset.i,j=(DRAFT.drafts||[])[i];if(!j)return;const bad=!String(j.name||"").trim()?"Give the job a name.":!(j.times||[]).length||(j.times||[]).some(x=>!/^\d{1,2}:\d{2}$/.test(x))?"Times must look like 11:00.":(!(j.roles||[]).length&&!(j.staff||[]).length)?"Pick a team or specific people.":"";if(bad){toast(bad);return}DRAFT.tasks.push(j);DRAFT.drafts.splice(i,1);toast("Published. Staff see it after you tap Save.");render()},
+  setSec(el){SETSEC=el.dataset.k;render()},
+  addCount(){DRAFT.counts=DRAFT.counts||[];DRAFT.counts.push({id:"c"+Date.now().toString(36),name:"New count",icon:"📦",unit:"pieces",min:0,staff:[],freq:"Weekly"});render()},
+  delCount(el){if(!confirm_("Delete this count item?"))return;DRAFT.counts.splice(+el.dataset.i,1);render()},
+  countStaff(el){const c=DRAFT.counts[+el.dataset.i],s=el.dataset.s;c.staff=c.staff||[];c.staff=c.staff.includes(s)?c.staff.filter(x=>x!==s):[...c.staff,s];render()},
+  delTask(el){const L=DRAFT[el.dataset.k||"tasks"];if(!confirm_("Delete this job?"))return;L.splice(+el.dataset.i,1);render()},
+  recType(el){const t=DRAFT[el.dataset.k||"tasks"][+el.dataset.i],k=el.dataset.r,td=dayOf(now());
     t.rec=k==="daily"?{t:"daily"}:k==="week"?{t:"week",days:[1]}:k==="every"?{t:"every",n:15,from:td}:k==="month"?{t:"month",dom:1}:{t:"once",from:addD(td,1)};render()},
-  recDay(el){const t=DRAFT.tasks[+el.dataset.i],d=+el.dataset.d;t.rec=t.rec||{t:"week",days:[]};const a=t.rec.days||[];t.rec.days=a.includes(d)?a.filter(x=>x!==d):[...a,d];render()},
-  taskStaff(el){const t=DRAFT.tasks[+el.dataset.i],s=el.dataset.s;t.staff=t.staff||[];t.staff=t.staff.includes(s)?t.staff.filter(x=>x!==s):[...t.staff,s];render()},
-  taskRole(el){const t=DRAFT.tasks[+el.dataset.i],r=el.dataset.r;t.roles=t.roles.includes(r)?t.roles.filter(x=>x!==r):[...t.roles,r];render()},
+  recDay(el){const t=DRAFT[el.dataset.k||"tasks"][+el.dataset.i],d=+el.dataset.d;t.rec=t.rec||{t:"week",days:[]};const a=t.rec.days||[];t.rec.days=a.includes(d)?a.filter(x=>x!==d):[...a,d];render()},
+  taskStaff(el){const t=DRAFT[el.dataset.k||"tasks"][+el.dataset.i],s=el.dataset.s;t.staff=t.staff||[];t.staff=t.staff.includes(s)?t.staff.filter(x=>x!==s):[...t.staff,s];render()},
+  taskRole(el){const t=DRAFT[el.dataset.k||"tasks"][+el.dataset.i],r=el.dataset.r;t.roles=t.roles.includes(r)?t.roles.filter(x=>x!==r):[...t.roles,r];render()},
   async saveCfg(){
-    try{DRAFT.v=(DRAFT.v||1)+1;const r=await api("saveConfig",{cfg:DRAFT});if(r.ok){toast("Saved ✔");DRAFT=null;S.links=null;await sync()}else toast(r.error||"Could not save")}catch(e){toast("Could not save settings")}
+    try{DRAFT.v=(DRAFT.v||1)+1;{const A=S.cfg.tasks||[],B=DRAFT.tasks||[],H=[],ts=Date.now(),by=ROLE;B.forEach(t=>{const o=A.find(x=>x.id===t.id);if(!o)H.push("Published: "+t.name);else if(JSON.stringify(o)!==JSON.stringify(t))H.push("Changed: "+t.name)});A.forEach(o=>{if(!B.find(x=>x.id===o.id))H.push("Removed: "+o.name)});const D0=(S.cfg.drafts||[]).length,D1=(DRAFT.drafts||[]).length;if(D1!==D0)H.push("Drafts: "+D0+" to "+D1);if(H.length)DRAFT.history=[...(DRAFT.history||[]),...H.map(text=>({ts,by,text}))].slice(-100)}const r=await api("saveConfig",{cfg:DRAFT});if(r.ok){toast("Saved ✔");DRAFT=null;S.links=null;await sync()}else toast(r.error||"Could not save")}catch(e){toast("Could not save settings")}
   }
 };
 const confirm_=m=>{try{return window.confirm(m)}catch(e){return true}};
@@ -867,15 +890,15 @@ function problemInboxCard(st){
 function staffTeam(st){return staffTeam0(st)+feedCard()}
 function staffTeam0(st){
   const mon=dayOf(now()).slice(0,7),mine=S.myVideos||[];
-  const myPts=mine.filter(v=>v.stars&&String(v.day).slice(0,7)===mon).reduce((a,v)=>a+v.stars,0);
+  const myPts=mine.filter(v=>v.stars&&String(v.day).slice(0,7)===mon).reduce((a,v)=>a+v.stars*2,0);
   const medal=["🥇","🥈","🥉"];
   const vidCard=`<div class="card"><h3>🎥 Share a customer video</h3><div class="sub">Film customers enjoying the game (with their OK). Short clips, 10 to 30 seconds. Good videos earn points that count towards your salary increment. · వీడియో పంపండి, పాయింట్లు సంపాదించండి</div>
   <label class="f">What is it? (optional)</label><input type="text" id="vidCap" maxlength="120" placeholder="Kids bowling a strike…">
   <label class="big" style="margin-top:12px;cursor:pointer;background:var(--char)">🎬 Record video now<small>వీడియో రికార్డ్ చేయండి — camera opens</small><input type="file" id="vidIn" accept="video/${"*"}" capture="environment" style="display:none"></label><label class="big" style="margin-top:10px;cursor:pointer;background:#5a5a5a;padding:14px">📁 Choose from gallery<small>గ్యాలరీ నుండి ఎంచుకోండి</small><input type="file" id="vidIn2" accept="video/${"*"}" style="display:none"></label>
   <div id="vidOut"></div>
   <div class="sub" style="margin-top:8px">Tips: hold the phone sideways, keep it steady, good light, happy faces. No money or card details on screen.</div></div>`;
-  const ptsCard=`<div class="card"><h3>⭐ Points this month</h3><div style="font:400 30px 'Archivo Black'">${myPts}</div>${(S.board||[]).length?`<div class="list" style="margin-top:8px">${S.board.map((b,i)=>`<div><div style="font-size:20px">${medal[i]||(i+1)}</div><div class="grow"><b>${esc(b.name)}</b><div class="sub">${b.videos} video${b.videos>1?"s":""}</div></div><b>${b.points}</b></div>`).join("")}</div>`:`<div class="sub">No points yet this month. Be the first!</div>`}</div>`;
-  const myVid=`<div class="card"><h3>My videos</h3>${mine.length?`<div class="list">${mine.slice(0,10).map(v=>`<div><div class="grow"><b>${esc(v.caption||"Video")}</b><div class="sub">${dLabel(v.day)}</div></div>${v.stars?pill("⭐".repeat(v.stars),"ok"):pill("Waiting","wait")}</div>`).join("")}</div>`:`<div class="sub">No videos yet.</div>`}</div>`;
+  const ptsCard=`<div class="card"><h3>⭐ Video points this month</h3><div class="sub">Each star on a video = 2 points</div><div style="font:400 30px 'Archivo Black'">${myPts}</div>${(S.board||[]).length?`<div class="list" style="margin-top:8px">${S.board.map((b,i)=>`<div><div style="font-size:20px">${medal[i]||(i+1)}</div><div class="grow"><b>${esc(b.name)}</b><div class="sub">${b.videos} video${b.videos>1?"s":""}</div></div><b>${b.points*2}</b></div>`).join("")}</div>`:`<div class="sub">No points yet this month. Be the first!</div>`}</div>`;
+  const myVid=`<div class="card"><h3>My videos</h3>${mine.length?`<div class="list">${mine.slice(0,10).map(v=>`<div><div class="grow"><b>${esc(v.caption||"Video")}</b><div class="sub">${dLabel(v.day)}</div></div>${v.stars?pill("⭐".repeat(v.stars)+" = "+(v.stars*2)+" points","ok"):pill("Waiting","wait")}</div>`).join("")}</div>`:`<div class="sub">No videos yet.</div>`}</div>`;
   return vidCard+photoCard()+noticeFeed()+ptsCard+myVid;
 }
 function smallJpeg(f,max){return new Promise((res,rej)=>{const im=new Image();const u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,max*Math.pow(Math.max(im.width,im.height),-1));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);c.toBlob(b=>{URL.revokeObjectURL(u);b?res(b):rej(new Error("img"))},"image"+String.fromCharCode(47)+"jpeg",0.8)};im.onerror=()=>rej(new Error("img"));im.src=u})}
