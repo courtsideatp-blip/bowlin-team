@@ -667,12 +667,19 @@ function recEditor(t,i,k0){k0=k0||"tasks";
   if(ty==="once")h+=`<label class="f">Date</label><input type="date" data-d="${k0}.${i}.rec.from" value="${esc(r.from||"")}">`;
   return h;
 }
+let WHOOPEN="";
+function whoPick(t,i,k0){const id=k0+"."+i,active=S.cfg.staff.filter(x=>x.active!==false);
+  const tn=(t.roles||[]).map(r=>ROLES[r]).filter(Boolean),pn=(t.staff||[]).map(x=>(S.cfg.staff.find(y=>y.id===x)||{}).name).filter(Boolean);
+  const btn=(kind,label,txt)=>`<button class="gh sm" style="flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" data-act="whoOpen" data-w="${id}|${kind}">${label}: <b>${esc(txt)}</b> ${WHOOPEN===id+"|"+kind?"▴":"▾"}</button>`;
+  let h=`<label class="f">Who does it</label><div style="display:flex;gap:6px">${btn("t","Team",tn.length?tn.join(", "):"none")}${btn("p","People",pn.length?pn.join(", "):"none")}</div>`;
+  if(WHOOPEN===id+"|t")h+=`<div class="chips" style="margin-top:6px">${Object.keys(ROLES).map(r=>`<span class="chip ${(t.roles||[]).includes(r)?"on":""}" data-act="taskRole" data-k="${k0}" data-i="${i}" data-r="${r}">${esc(ROLES[r])}</span>`).join("")}</div>`;
+  if(WHOOPEN===id+"|p")h+=`<div class="chips" style="margin-top:6px">${active.map(x=>`<span class="chip ${(t.staff||[]).includes(x.id)?"on":""}" data-act="taskStaff" data-k="${k0}" data-i="${i}" data-s="${esc(x.id)}">${esc(x.name)}</span>`).join("")}</div><div class="sub">Names picked here get this job instead of the team.</div>`;
+  return h}
 function jobsCard(c,k0,opt){k0=k0||"tasks";opt=opt||{};const list=c[k0]||[];
   return `<div class="card"><h3>${opt.title||"🧽 Jobs and photo checks"}</h3><div class="sub">${opt.sub||"Each job has a time and needs one photo from the person who does it. Choose how often it repeats and who it is for."}</div>
    ${list.map((t,i)=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="display:flex;gap:6px"><input type="text" data-d="${k0}.${i}.icon" value="${esc(t.icon||"")}" style="max-width:56px"><input type="text" data-d="${k0}.${i}.name" value="${esc(t.name)}"><button class="gh sm" data-act="delTask" data-k="${k0}" data-i="${i}">✕</button></div>
    ${recEditor(t,i,k0)}<label class="f">Times (24h, comma separated)</label><input type="text" data-d="${k0}.${i}.times" data-list="1" value="${esc(t.times.join(", "))}">
-   <label class="f">Who</label><div class="chips">${Object.keys(ROLES).map(r=>`<span class="chip ${t.roles.includes(r)?"on":""}" data-act="taskRole" data-k="${k0}" data-i="${i}" data-r="${r}">${esc(ROLES[r])}</span>`).join("")}</div>
-   <label class="f">Specific people (pick names to give this job ONLY to them; leave empty to use the teams above)</label><div class="chips">${S.cfg.staff.filter(s=>s.active!==false).map(s=>`<span class="chip ${(t.staff||[]).includes(s.id)?"on":""}" data-act="taskStaff" data-k="${k0}" data-i="${i}" data-s="${esc(s.id)}">${esc(s.name)}</span>`).join("")}</div>
+   ${whoPick(t,i,k0)}
    <label class="f">Checklist (one per line)</label><textarea data-d="${k0}.${i}.items" data-lines="1">${esc(t.items.join("\n"))}</textarea><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">${k0==="drafts"?`<button class="aq sm" data-act="publishDraft" data-i="${i}">✅ Publish to staff</button>`:""}<button class="gh sm" data-act="dupTask" data-k="${k0}" data-i="${i}">⧉ Duplicate as draft</button></div></div>`).join("")}
    ${opt.noAdd?"":`<button class="gh" style="margin-top:10px" data-act="addTask">+ Add job${ROLE==="owner"?" (saved as a draft)":""}</button>`}</div>`;
 }
@@ -833,6 +840,7 @@ const ACTS={
   recType(el){const t=DRAFT[el.dataset.k||"tasks"][+el.dataset.i],k=el.dataset.r,td=dayOf(now());
     t.rec=k==="daily"?{t:"daily"}:k==="week"?{t:"week",days:[1]}:k==="every"?{t:"every",n:15,from:td}:k==="month"?{t:"month",dom:1}:{t:"once",from:addD(td,1)};render()},
   recDay(el){const t=DRAFT[el.dataset.k||"tasks"][+el.dataset.i],d=+el.dataset.d;t.rec=t.rec||{t:"week",days:[]};const a=t.rec.days||[];t.rec.days=a.includes(d)?a.filter(x=>x!==d):[...a,d];render()},
+  whoOpen(el){WHOOPEN=WHOOPEN===el.dataset.w?"":el.dataset.w;render()},
   taskStaff(el){const t=DRAFT[el.dataset.k||"tasks"][+el.dataset.i],s=el.dataset.s;t.staff=t.staff||[];t.staff=t.staff.includes(s)?t.staff.filter(x=>x!==s):[...t.staff,s];render()},
   taskRole(el){const t=DRAFT[el.dataset.k||"tasks"][+el.dataset.i],r=el.dataset.r;t.roles=t.roles.includes(r)?t.roles.filter(x=>x!==r):[...t.roles,r];render()},
   async saveCfg(){
