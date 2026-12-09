@@ -374,7 +374,7 @@ function dupFlag(d){ // owner-side duplicate scan across loaded photos
   return all.some(o=>o.id!==d.id&&o.hash&&d.hash&&(o.sha===d.sha||(hdist(o.hash,d.hash)<=2&&o.staffId===d.staffId&&o.kind===d.kind)))
 }
 const moodList=()=>S.moods;
-const allPhotos=()=>[...S.checkins,...S.tasklogs].sort((a,b)=>b.ts-a.ts);
+const allPhotos=()=>[...S.checkins,...S.tasklogs].filter(d=>d.fileId).sort((a,b)=>b.ts-a.ts);
 
 /* ---------- capture flow ---------- */
 let CAP=null; // current capture context
@@ -395,6 +395,21 @@ function startCapture(ctx){
   <button class="gh" style="width:100%;margin-top:10px" data-act="closeSheet">Cancel</button>`);
   $("#fileIn").onchange=onFile;
 }
+let TAP=null;
+function startTap(t,slot){TAP={t,slot};const items=t.items||[];
+  openSheet(`<h3>${esc((t.icon||"")+" "+t.name)}</h3><div class="sub">${t12(slot)} · no photo needed</div>
+  ${items.length?`<label class="f">Tick each job you finished ✔</label>${items.map((x,i)=>`<label style="display:flex;gap:10px;align-items:center;padding:7px 0;font-weight:500"><input type="checkbox" class="ck" data-i="${i}" style="width:22px;height:22px">${esc(x)}</label>`).join("")}`:""}
+  <div id="capOut"></div><button class="big" style="margin-top:14px" id="tapBtn" data-act="tapDone">✔ Done<small>పూర్తయింది</small></button>
+  <button class="gh" style="width:100%;margin-top:10px" data-act="closeSheet">Cancel</button>`)}
+async function tapDone(){
+  if(!TAP||SENDING)return;const {t,slot}=TAP,out=$("#capOut");
+  if(![...document.querySelectorAll(".ck")].every(c=>c.checked)){out.innerHTML=`<div class="banner y" style="margin-top:12px">Please tick every job first.</div>`;return}
+  SENDING=true;const b=$("#tapBtn");b.disabled=true;
+  try{const r=await api("punch",{kind:"task",taskId:t.id,slot,items:t.items||[],proof:"tap",device:(navigator.userAgent||"").slice(0,90)});
+    if(!r.ok){if(r.dup){toast(r.error);closeSheet();await sync();SENDING=false;return}out.innerHTML=`<div class="banner r">${esc(r.error)}</div>`;b.disabled=false;SENDING=false;return}
+    toast("Done ✔ Thank you!");closeSheet();await sync()}
+  catch(e){toast("No internet. Check and try again.",4000);b.disabled=false}
+  SENDING=false}
 function photoGuide(kind){
   const box='display:flex;gap:14px;align-items:center;background:#fff;border:2px solid #d9dedc;border-radius:14px;padding:12px;margin-top:12px';
   const tx='font-size:14px;line-height:1.4;color:#303030';
@@ -472,7 +487,7 @@ function staffHome(st,today,ci,lv){
   h+=noticeCards()+bookingsCard();
   const tasks=closedToday?[]:tasksFor(st,today);
   if(tasks.length){
-    h+=`<div class="card"><h3>Today's photo checks · ఫోటో చెక్</h3><div class="sub">Tap a time when it opens. One photo after you finish.</div>`;
+    h+=`<div class="card"><h3>Today's jobs · ఈ రోజు పనులు</h3><div class="sub">Tap a time when it opens. Do the job, then tap Done (some jobs ask for one photo).</div>`;
     for(const t of tasks){
       h+=`<div style="margin-top:12px"><b>${t.icon||"🧽"} ${esc(t.name)}</b><div class="slots">`;
       for(const sl of t.times){
@@ -480,7 +495,7 @@ function staffHome(st,today,ci,lv){
         const state=slotState(t,sl,today,sd);
         const cls={done:"done","done-late":"late",open:"open",late:"late",up:"up",miss:"miss"}[state];
         const lab=own?"✔ You":sd?"✔ Done":(state==="open"?"Do now":state==="late"?"Late — do now":"");
-        const attr=own?`data-act="photo" data-kind="task" data-id="${esc(own.id)}"`:(sd||state==="up")?`data-act="noop"`:`data-act="task" data-t="${esc(t.id)}" data-s="${esc(sl)}"`;
+        const attr=own&&t.proof!=="tap"?`data-act="photo" data-kind="task" data-id="${esc(own.id)}"`:own?`data-act="noop"`:(sd||state==="up")?`data-act="noop"`:`data-act="task" data-t="${esc(t.id)}" data-s="${esc(sl)}"`;
         h+=`<button class="slot ${cls}" ${attr}>${t12(sl)}<small>${lab}</small></button>`;
       }
       h+=`</div></div>`;
@@ -678,7 +693,7 @@ function whoPick(t,i,k0){const id=k0+"."+i,active=S.cfg.staff.filter(x=>x.active
 function jobsCard(c,k0,opt){k0=k0||"tasks";opt=opt||{};const list=c[k0]||[];
   return `<div class="card"><h3>${opt.title||"🧽 Jobs and photo checks"}</h3><div class="sub">${opt.sub||"Each job has a time and needs one photo from the person who does it. Choose how often it repeats and who it is for."}</div>
    ${list.map((t,i)=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="display:flex;gap:6px"><input type="text" data-d="${k0}.${i}.icon" value="${esc(t.icon||"")}" style="max-width:56px"><input type="text" data-d="${k0}.${i}.name" value="${esc(t.name)}"><button class="gh sm" data-act="delTask" data-k="${k0}" data-i="${i}">✕</button></div>
-   ${recEditor(t,i,k0)}<label class="f">Times (24h, comma separated)</label><input type="text" data-d="${k0}.${i}.times" data-list="1" value="${esc(t.times.join(", "))}">
+   ${recEditor(t,i,k0)}<label class="f">Proof</label><div class="chips"><span class="chip ${t.proof!=="tap"?"on":""}" data-act="taskProof" data-k="${k0}" data-i="${i}" data-p="photo">📸 One photo</span><span class="chip ${t.proof==="tap"?"on":""}" data-act="taskProof" data-k="${k0}" data-i="${i}" data-p="tap">✔ One tap</span></div><label class="f">Times (24h, comma separated)</label><input type="text" data-d="${k0}.${i}.times" data-list="1" value="${esc(t.times.join(", "))}">
    ${whoPick(t,i,k0)}
    <label class="f">Checklist (one per line)</label><textarea data-d="${k0}.${i}.items" data-lines="1">${esc(t.items.join("\n"))}</textarea><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">${k0==="drafts"?`<button class="aq sm" data-act="publishDraft" data-i="${i}">✅ Publish to staff</button>`:""}<button class="gh sm" data-act="dupTask" data-k="${k0}" data-i="${i}">⧉ Duplicate as draft</button></div></div>`).join("")}
    ${opt.noAdd?"":`<button class="gh" style="margin-top:10px" data-act="addTask">+ Add job${ROLE==="owner"?" (saved as a draft)":""}</button>`}</div>`;
@@ -802,7 +817,7 @@ const ACTS={
   async login(){const v=($("#codeIn2")||{}).value.trim();if(!v)return;AUTH.code=v;ERR="";await sync();if(ROLE==="owner"||ROLE==="manager"){try{sessionStorage.setItem("bw_code",v)}catch(e){}TAB="today"}}, 
   checkin(){startCapture({kind:"checkin",staff:MYSTAFF,title:"Mark attendance · హాజరు",sub:"Stand at the entrance and take a photo of the entrance.",stamp:"ENTRANCE CHECK-IN",mood:0})},
   mood(el){CAP&&(CAP.mood=+el.dataset.v);document.querySelectorAll(".moods button").forEach(b=>b.classList.toggle("on",b===el))},
-  task(el){const t=S.cfg.tasks.find(x=>x.id===el.dataset.t);if(!t)return;startCapture({kind:"task",staff:MYSTAFF,task:t,slot:el.dataset.s,items:t.items,title:`${t.icon||""} ${t.name}`,sub:`${t12(el.dataset.s)} check. Tick the jobs, then take ONE photo of the area.`,stamp:t.name.toUpperCase()+" "+t12(el.dataset.s)})},
+  task(el){const t=S.cfg.tasks.find(x=>x.id===el.dataset.t);if(!t)return;if(t.proof==="tap")return startTap(t,el.dataset.s);startCapture({kind:"task",staff:MYSTAFF,task:t,slot:el.dataset.s,items:t.items,title:`${t.icon||""} ${t.name}`,sub:`${t12(el.dataset.s)} check. Tick the jobs, then take ONE photo of the area.`,stamp:t.name.toUpperCase()+" "+t12(el.dataset.s)})},
   send(el){sendCapture(el)},
   photo(el){showPhoto(el.dataset.kind,el.dataset.id)},
   async mark(el){const d=el.dataset;try{const r=await api("mark",{kind:d.kind,id:d.id,status:d.v});if(r.ok){toast("Saved ✔");closeSheet();sync()}else toast(r.error)}catch(e){toast("Could not save")}},
@@ -840,6 +855,8 @@ const ACTS={
   recType(el){const t=DRAFT[el.dataset.k||"tasks"][+el.dataset.i],k=el.dataset.r,td=dayOf(now());
     t.rec=k==="daily"?{t:"daily"}:k==="week"?{t:"week",days:[1]}:k==="every"?{t:"every",n:15,from:td}:k==="month"?{t:"month",dom:1}:{t:"once",from:addD(td,1)};render()},
   recDay(el){const t=DRAFT[el.dataset.k||"tasks"][+el.dataset.i],d=+el.dataset.d;t.rec=t.rec||{t:"week",days:[]};const a=t.rec.days||[];t.rec.days=a.includes(d)?a.filter(x=>x!==d):[...a,d];render()},
+  tapDone(){tapDone()},
+  taskProof(el){const t=DRAFT[el.dataset.k||"tasks"][+el.dataset.i];t.proof=el.dataset.p==="tap"?"tap":"photo";render()},
   whoOpen(el){WHOOPEN=WHOOPEN===el.dataset.w?"":el.dataset.w;render()},
   taskStaff(el){const t=DRAFT[el.dataset.k||"tasks"][+el.dataset.i],s=el.dataset.s;t.staff=t.staff||[];t.staff=t.staff.includes(s)?t.staff.filter(x=>x!==s):[...t.staff,s];render()},
   taskRole(el){const t=DRAFT[el.dataset.k||"tasks"][+el.dataset.i],r=el.dataset.r;t.roles=t.roles.includes(r)?t.roles.filter(x=>x!==r):[...t.roles,r];render()},
