@@ -748,7 +748,7 @@ function adSetup(){
 }
 
 function storageCard(){
-  const h=S.health||{},st=h.storage||{},gb=b=>(b/1073741824).toFixed(1)+" GB",mb=b=>(b/1048576).toFixed(0)+" MB",when=t=>t?dLabel(dayOf(t))+" "+fmtT(t):"not yet";
+  const h=S.health||{},st=h.storage||{},gb=b=>(b/1073741824).toFixed(1)+" GB",mb=b=>b<1048576?Math.round(b/1024)+" KB":(b/1048576).toFixed(0)+" MB",when=t=>t?dLabel(dayOf(t))+" "+fmtT(t):"not yet";
   const pct=st.pct||0,col=pct>=85?"var(--red)":pct>=70?"var(--warn)":"var(--ok)";
   const nt=h.nightly||{},errs=(nt.errors||[]),ar=h.archive||{},rows=h.rows||{};
   const okAll=h.nightlyOn&&!errs.length&&nt.ts&&(Date.now()-nt.ts)<36*3600e3;
