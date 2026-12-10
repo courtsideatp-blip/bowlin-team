@@ -213,7 +213,7 @@ async function sync(){
     SKEW=r.now-Date.now();CLOCK_BAD=Math.abs(SKEW)>120000;
     S.cfg=mergeCfg(r.cfg);ROLE=r.role;ERR="";S.posts=r.posts||[];S.board=r.board||[];S.feed=r.feed||[];S.reviews=r.reviews||[];S.bookings=r.bookings;S.bookingsErr=r.bookingsErr||"";S.stars=r.stars||[];S.myPoints=r.myPoints||0;S.myBday=r.myBday||"";S.bdayToday=r.bdayToday||[];S.birthdays=r.birthdays||[];
     if(r.role==="staff"){MYSTAFF=r.me;S.checkins=r.mine.checkins;S.tasklogs=r.mine.tasklogs;S.slotsdone=r.slotsdone;S.leave=r.leavecal;S.myLeave=r.mine.leave;S.kudos=r.mine.kudos;S.myCounts=r.myCounts||[];S.myProblems=r.myProblems||[];S.problemInbox=r.problemInbox||[];S.myVideos=r.myVideos||[]}
-    else{S.checkins=r.checkins;S.tasklogs=r.tasklogs;S.leave=r.leave;S.kudos=r.kudos;S.moods=r.moods||[];S.counts=r.counts||[];S.problems=r.problems||[];S.videos=r.videos||[]}
+    else{S.health=r.health||null;S.summary=r.summary||[];S.checkins=r.checkins;S.tasklogs=r.tasklogs;S.leave=r.leave;S.kudos=r.kudos;S.moods=r.moods||[];S.counts=r.counts||[];S.problems=r.problems||[];S.videos=r.videos||[]}
   }catch(e){
     const m=String(e&&e.message||e);
     if(m.includes("AUTH")){if(BOOT.p==="dash"){ROLE="login";AUTH.code="";ERR="That code is not right."}else{ROLE="nolink"}}
@@ -548,14 +548,19 @@ function staffKudos(st){
 /* ---------- views: admin (owner & manager) ---------- */
 const ADMIN_TABS_M=[["today","Today"],["jobs","Jobs"],["videos","Videos"],["board","Notice board"],["clean","Cleanliness"],["team","Team"],["leave","Leave"],["photos","Photos"],["kudos","Thanks"]];
 const ADMIN_TABS_O=[...ADMIN_TABS_M,["well","Wellbeing"],["setup","Setup"]];
+const ADMIN_GROUPS=[["g_today","🏠 Today",[["today","Today"]]],["g_work","✅ Work",[["jobs","Jobs"],["clean","Cleanliness"],["photos","Photos"]]],["g_team","👥 Team",[["team","People"],["leave","Leave"],["kudos","Thanks"],["well","Wellbeing"]]],["g_posts","📢 Posts",[["board","Notice board"],["videos","Videos and photos"]]],["g_setup","⚙️ Setup",[["setup","Settings"]]]];
+const GROUP_LAST={};
+function adminGroups(){const ok=new Set((ROLE==="owner"?ADMIN_TABS_O:ADMIN_TABS_M).map(t=>t[0]));return ADMIN_GROUPS.map(([g,l,subs])=>[g,l,subs.filter(x=>ok.has(x[0]))]).filter(x=>x[2].length)}
 function adminApp(){
   const tabs=ROLE==="owner"?ADMIN_TABS_O:ADMIN_TABS_M;
   if(!tabs.some(t=>t[0]===TAB))TAB="today";
   const pend=S.leave.filter(l=>l.status==="pending").length,reqs=0;
-  const tabHtml=`<div class="tabs">${tabs.map(([k,l])=>`<button class="tab ${TAB===k?"on":""}" data-act="tab" data-t="${k}">${l}${k==="leave"&&pend?` · ${pend}`:""}${k==="setup"&&reqs?` · ${reqs}`:""}</button>`).join("")}</div>`;
+  const groups=adminGroups(),cur=groups.find(g=>g[2].some(x=>x[0]===TAB))||groups[0];GROUP_LAST[cur[0]]=TAB;
+  const tabHtml=`<div class="tabs">${groups.map(([g,l,subs])=>`<button class="tab ${cur[0]===g?"on":""}" data-act="grp" data-g="${g}">${l}${g==="g_team"&&pend?` · ${pend}`:""}</button>`).join("")}</div>`;
+  const subHtml=cur[2].length>1?`<div class="chips" style="margin-bottom:12px">${cur[2].map(([k,l])=>`<span class="chip ${TAB===k?"on":""}" data-act="tab" data-t="${k}">${l}${k==="leave"&&pend?` · ${pend}`:""}</span>`).join("")}</div>`:"";
   const t={jobs:adJobs,videos:adVideos,board:adBoard,today:adToday,clean:adClean,team:adTeam,leave:adLeave,photos:adPhotos,kudos:adKudos,well:adWell,setup:adSetup}[TAB];
   const sw=ERR?`<div class="sub" style="text-align:center;margin-top:6px">${esc(ERR)}</div>`:"";
-  return `${header(ROLE==="owner"?"Owner view":"Manager view",fmtT(now())+" · "+dLabel(dayOf(now())),tabHtml)}<main>${TAB==="today"?bookingsCard()+reviewCard()+bdayAdminCard():""}${TAB==="videos"?feedCard():""}${t()}${sw}</main>`;
+  return `${header(ROLE==="owner"?"Owner view":"Manager view",fmtT(now())+" · "+dLabel(dayOf(now())),tabHtml)}<main>${subHtml}${TAB==="today"?bookingsCard()+reviewCard()+bdayAdminCard():""}${TAB==="videos"?feedCard():""}${t()}${sw}</main>`;
 }
 function historyCard(){const h=((DRAFT||S.cfg).history||[]).slice().reverse().slice(0,15);return `<div class="card"><h3>🕘 Change history</h3>${h.length?`<div class="list">${h.map(x=>`<div><div class="grow"><b>${esc(x.text)}</b><div class="sub">${dLabel(dayOf(x.ts))} ${fmtT(x.ts)} · ${esc(x.by==="owner"?"Owner":"Manager")}</div></div></div>`).join("")}</div>`:`<div class="sub">No changes recorded yet. Every save is listed here.</div>`}</div>`}
 function adJobs(){
@@ -613,7 +618,7 @@ function adTeam(){
   <div class="card"><h3>Reliability (attendance + punctuality)</h3><div class="sub">Score = 50% days present + 50% on time. Days on approved leave don't count against anyone.</div>
   <div style="overflow-x:auto"><table><tr><th>Name</th><th>Score</th><th>Present</th><th>On time</th><th>Avg late</th><th>Photos</th><th>👏</th></tr>
   ${list.map(({s,x})=>`<tr data-act="staffDetail" data-id="${esc(s.id)}" style="cursor:pointer"><td><b>${esc(s.name)}</b><br><span class="te">${esc(ROLES[s.role])}</span></td><td><b style="color:${x.score>=90?"var(--ok)":x.score>=70?"var(--warn)":"var(--red)"}">${x.score}</b></td><td>${x.pres}/${x.exp}</td><td>${Math.round(x.pun*100)}%</td><td>${x.late?x.avgLate+"m":"–"}</td><td>${x.tasks}</td><td>${x.kud}</td></tr>`).join("")}</table></div>
-  <div class="sub" style="margin-top:8px">Tap a name for the day-by-day view. Use this to say thank you to the top people and to have a kind chat with anyone struggling.</div></div>`;
+  <div class="sub" style="margin-top:8px">Tap a name for the day-by-day view. Use this to say thank you to the top people and to have a kind chat with anyone struggling.</div></div>${summaryCard()}`;
 }
 function adLeave(){
   const t=dayOf(now()),pend=S.leave.filter(l=>l.status==="pending").sort((a,b)=>a.createdTs-b.createdTs);
@@ -732,13 +737,41 @@ function adSetup(){
   const parts=adSetupAll().split(/(?=<div class="card"><h3>)/).filter(x=>x.trim());
   const has=(x,w)=>w.some(k=>x.indexOf(k)>=0);
   const secs={links:["Staff links","Dashboard"],staff:["👥 Staff"],schedules:["Closed days"],rules:["Photo rules","Leave rules"]};
-  const names=[["staff","👥 Staff"],["tasks","🧽 Tasks"],["schedules","🗓️ Schedules"],["counts","📦 Counts and stock"],["links","📲 Staff links"],["rules","📏 Rules"]];
+  const names=[["staff","👥 Staff"],["schedules","🗓️ Closed days"],["counts","📦 Counts"],["rules","📏 Rules"],["links","📲 Links and codes"],["storage","💾 Storage and backups"]];
   const chips=`<div class="chips" style="margin-bottom:12px">${names.map(([k,l])=>`<span class="chip ${SETSEC===k?"on":""}" data-act="setSec" data-k="${k}">${l}</span>`).join("")}</div>`;
   let body="";
-  if(SETSEC==="tasks")body=jobsCard(DRAFT,"tasks",{title:"✅ Live jobs"})+(ROLE==="owner"&&(DRAFT.drafts||[]).length?jobsCard(DRAFT,"drafts",{title:"📝 Drafts (staff cannot see these)",sub:"Publish a draft, then tap Save.",noAdd:true}):"")+historyCard();
+  if(SETSEC==="storage")body=storageCard();
+  else if(SETSEC==="tasks")body=jobsCard(DRAFT,"tasks",{title:"✅ Live jobs"})+(ROLE==="owner"&&(DRAFT.drafts||[]).length?jobsCard(DRAFT,"drafts",{title:"📝 Drafts (staff cannot see these)",sub:"Publish a draft, then tap Save.",noAdd:true}):"")+historyCard();
   else if(SETSEC==="counts")body=countsCard(DRAFT);
   else body=parts.filter(x=>has(x,secs[SETSEC]||[])).join("");
-  return chips+body+(SETSEC==="links"?"":`<button class="aq" style="width:100%;font-size:16px;padding:14px" data-act="saveCfg">💾 Save</button>`);
+  return chips+body+(SETSEC==="links"||SETSEC==="storage"?"":`<button class="aq" style="width:100%;font-size:16px;padding:14px" data-act="saveCfg">💾 Save</button>`);
+}
+
+function storageCard(){
+  const h=S.health||{},st=h.storage||{},gb=b=>(b/1073741824).toFixed(1)+" GB",mb=b=>(b/1048576).toFixed(0)+" MB",when=t=>t?dLabel(dayOf(t))+" "+fmtT(t):"not yet";
+  const pct=st.pct||0,col=pct>=85?"var(--red)":pct>=70?"var(--warn)":"var(--ok)";
+  const nt=h.nightly||{},errs=(nt.errors||[]),ar=h.archive||{},rows=h.rows||{};
+  const okAll=h.nightlyOn&&!errs.length&&nt.ts&&(Date.now()-nt.ts)<36*3600e3;
+  return `<div class="card"><h3>💾 Storage and backups</h3><div class="sub">Runs by itself every night at 3 AM. Nothing to do unless this turns red.</div>
+   <div class="banner ${okAll?"g":"y"}" style="margin-top:10px">${okAll?"✅ All good. Last nightly check "+when(nt.ts)+".":(h.nightlyOn?"⚠ Last nightly check: "+when(nt.ts)+(errs.length?" · "+esc(errs.join(" · ")):""):"⚠ Nightly job is not switched on yet.")}</div>
+   ${st.limit?`<div style="margin-top:12px"><b>Google storage: ${pct}% full</b><div class="sub">${gb(st.used)} of ${gb(st.limit)} (shared with Gmail and Photos). You get an email at 70% and 85%.</div><div style="height:10px;background:#eef3f3;border-radius:9px;margin-top:6px;overflow:hidden"><div style="height:10px;width:${Math.min(100,pct)}%;background:${col}"></div></div></div>`:""}
+   ${st.photos?`<div class="grid g2" style="margin-top:12px"><div class="stat"><b>${mb(st.photos.bytes)}</b><span>Staff photos (${st.photos.files})</span></div><div class="stat"><b>${mb((st.videos||{}).bytes||0)}</b><span>Videos and feed (${(st.videos||{}).files||0})</span></div></div>`:""}
+  </div>
+  <div class="card"><h3>🗂️ What happens automatically</h3><div class="list">
+   <div><div class="grow"><b>Backup every night</b><div class="sub">Full copy of the data sheet and settings. Last 30 days and 12 months are kept. Last: ${esc(((h.backup||{}).name)||"not yet")}</div></div></div>
+   <div><div class="grow"><b>Old records move to the archive</b><div class="sub">The app keeps the last 90 days. Older rows move to "Bowlin Team Hub Archive" in the backup folder. Monthly summaries stay here. Last run: ${when(ar.ts)}${ar.moved?" · moved "+ar.moved:""}</div></div></div>
+   <div><div class="grow"><b>Old photos are cleared</b><div class="sub">Check-in and job photos are removed after 90 days. Rejected or suspicious ones are kept.</div></div></div>
+   <div><div class="grow"><b>Old videos are cleared</b><div class="sub">Videos you did not rate are removed after 60 days. Rated videos are kept. Max 30 MB per video.</div></div></div>
+  </div></div>
+  <div class="card"><h3>📊 Rows in the app now</h3><div class="sub">${Object.keys(rows).length?Object.entries(rows).map(([k,v])=>esc(k)+": "+v).join(" · "):"Shown after the first nightly run."}</div></div>`;
+}
+function summaryCard(){
+  const all=S.summary||[];if(!all.length)return "";
+  const months=[...new Set(all.map(x=>x.mon))].sort().reverse(),m=SUBTAB.sumM&&months.includes(SUBTAB.sumM)?SUBTAB.sumM:months[0];
+  const list=all.filter(x=>x.mon===m).sort((a,b)=>b.points-a.points);
+  return `<div class="card"><h3>📅 Monthly summary</h3><div class="sub">Saved every night and kept for good, even after old records move to the archive.</div>
+   <div class="chips" style="margin:8px 0">${months.slice(0,12).map(x=>`<span class="chip ${x===m?"on":""}" data-act="sub" data-k="sumM" data-v="${x}">${x}</span>`).join("")}</div>
+   <div style="overflow-x:auto"><table><tr><th>Name</th><th>Days in</th><th>Late days</th><th>Jobs</th><th>👏</th><th>Points</th></tr>${list.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${x.daysIn}</td><td>${x.lateDays}${x.lateMin?` <span class="te">(${x.lateMin}m)</span>`:""}</td><td>${x.jobs}</td><td>${x.kudos}</td><td><b>${x.points}</b></td></tr>`).join("")}</table></div></div>`;
 }
 
 /* ---------- modals ---------- */
@@ -813,6 +846,7 @@ const ACTS={
   },
   closeSheet(el,e){if(e.target===el||el.tagName==="BUTTON")closeSheet()},
   tab(el){TAB=el.dataset.t;render();window.scrollTo(0,0)},
+  grp(el){const g=adminGroups().find(x=>x[0]===el.dataset.g);if(!g)return;const last=GROUP_LAST[g[0]];TAB=last&&g[2].some(x=>x[0]===last)?last:g[2][0][0];render();window.scrollTo(0,0)},
   sub(el){SUBTAB[el.dataset.k]=+el.dataset.v||el.dataset.v;render()},
   async login(){const v=($("#codeIn2")||{}).value.trim();if(!v)return;AUTH.code=v;ERR="";await sync();if(ROLE==="owner"||ROLE==="manager"){try{sessionStorage.setItem("bw_code",v)}catch(e){}TAB="today"}}, 
   checkin(){startCapture({kind:"checkin",staff:MYSTAFF,title:"Mark attendance · హాజరు",sub:"Stand at the entrance and take a photo of the entrance.",stamp:"ENTRANCE CHECK-IN",mood:0})},
@@ -861,7 +895,7 @@ const ACTS={
   taskStaff(el){const t=DRAFT[el.dataset.k||"tasks"][+el.dataset.i],s=el.dataset.s;t.staff=t.staff||[];t.staff=t.staff.includes(s)?t.staff.filter(x=>x!==s):[...t.staff,s];render()},
   taskRole(el){const t=DRAFT[el.dataset.k||"tasks"][+el.dataset.i],r=el.dataset.r;t.roles=t.roles.includes(r)?t.roles.filter(x=>x!==r):[...t.roles,r];render()},
   async saveCfg(){
-    try{DRAFT.v=(DRAFT.v||1)+1;{const A=S.cfg.tasks||[],B=DRAFT.tasks||[],H=[],ts=Date.now(),by=ROLE;B.forEach(t=>{const o=A.find(x=>x.id===t.id);if(!o)H.push("Published: "+t.name);else if(JSON.stringify(o)!==JSON.stringify(t))H.push("Changed: "+t.name)});A.forEach(o=>{if(!B.find(x=>x.id===o.id))H.push("Removed: "+o.name)});const D0=(S.cfg.drafts||[]).length,D1=(DRAFT.drafts||[]).length;if(D1!==D0)H.push("Drafts: "+D0+" to "+D1);if(H.length)DRAFT.history=[...(DRAFT.history||[]),...H.map(text=>({ts,by,text}))].slice(-100)}const r=await api("saveConfig",{cfg:DRAFT});if(r.ok){toast("Saved ✔");DRAFT=null;S.links=null;await sync()}else toast(r.error||"Could not save")}catch(e){toast("Could not save settings")}
+    try{const baseV=DRAFT.v||1;DRAFT.v=baseV+1;{const A=S.cfg.tasks||[],B=DRAFT.tasks||[],H=[],ts=Date.now(),by=ROLE;B.forEach(t=>{const o=A.find(x=>x.id===t.id);if(!o)H.push("Published: "+t.name);else if(JSON.stringify(o)!==JSON.stringify(t))H.push("Changed: "+t.name)});A.forEach(o=>{if(!B.find(x=>x.id===o.id))H.push("Removed: "+o.name)});const D0=(S.cfg.drafts||[]).length,D1=(DRAFT.drafts||[]).length;if(D1!==D0)H.push("Drafts: "+D0+" to "+D1);if(H.length)DRAFT.history=[...(DRAFT.history||[]),...H.map(text=>({ts,by,text}))].slice(-100)}const r=await api("saveConfig",{cfg:DRAFT,baseV});if(r.ok){toast("Saved ✔");DRAFT=null;S.links=null;await sync()}else if(r.conflict){toast(r.error);DRAFT=null;await sync()}else{DRAFT.v=baseV;toast(r.error||"Could not save")}}catch(e){toast("Could not save settings")}
   }
 };
 const confirm_=m=>{try{return window.confirm(m)}catch(e){return true}};
@@ -930,7 +964,7 @@ function smallJpeg(f,max){return new Promise((res,rej)=>{const im=new Image();co
 async function uploadVideo(inp){
   const f=inp.files&&inp.files[0];if(!f||UPL)return;
   const out=$("#vidOut");
-  if(f.size>90*1048576){out.innerHTML=`<div class="banner r" style="margin-top:12px">Video is too big (max 90 MB). Record a shorter clip.</div>`;return}
+  if(f.size>30*1048576){out.innerHTML=`<div class="banner r" style="margin-top:12px">Video is too big (max 30 MB, about 20 seconds). Record a shorter clip.</div>`;return}
   UPL=true;
   const bar=p=>{const o=$("#vidOut");if(o)o.innerHTML=`<div class="banner b" style="margin-top:12px">Sending video… ${p}%<div style="height:8px;background:#fff8;border-radius:9px;margin-top:8px;overflow:hidden"><div style="height:8px;width:${p}%;background:var(--teal)"></div></div><div class="sub">Please keep this page open.</div></div>`};
   try{
