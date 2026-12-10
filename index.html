@@ -212,8 +212,7 @@ async function sync(){
     const r=await api("sync",{days:DAYS});
     SKEW=r.now-Date.now();CLOCK_BAD=Math.abs(SKEW)>120000;
     S.cfg=mergeCfg(r.cfg);ROLE=r.role;ERR="";S.posts=r.posts||[];S.board=r.board||[];S.feed=r.feed||[];S.reviews=r.reviews||[];S.bookings=r.bookings;S.bookingsErr=r.bookingsErr||"";S.stars=r.stars||[];S.myPoints=r.myPoints||0;S.myBday=r.myBday||"";S.bdayToday=r.bdayToday||[];S.birthdays=r.birthdays||[];
-    if(r.role==="staff"){MYSTAFF=r.me;S.checkins=r.mine.checkins;S.tasklogs=r.mine.tasklogs;S.slotsdone=r.slotsdone;S.leave=r.leavecal;S.myLeave=r.mine.leave;S.kudos=r.mine.kudos;S.myCounts=r.myCounts||[];S.myProblems=r.myProblems||[];S.problemInbox=r.problemInbox||[];S.myVideos=r.myVideos||[]}
-    else{S.health=r.health||null;S.summary=r.summary||[];S.checkins=r.checkins;S.tasklogs=r.tasklogs;S.leave=r.leave;S.kudos=r.kudos;S.moods=r.moods||[];S.counts=r.counts||[];S.problems=r.problems||[];S.videos=r.videos||[]}
+    LASTR=r;applySync(r);
   }catch(e){
     const m=String(e&&e.message||e);
     if(m.includes("AUTH")){if(BOOT.p==="dash"){ROLE="login";AUTH.code="";ERR="That code is not right."}else{ROLE="nolink"}}
@@ -221,6 +220,15 @@ async function sync(){
     else ERR="No internet — trying again…";
   }
   SYNCING=false;render();
+}
+let LASTR=null,VIEW="admin",MGRSELF=false;
+function applySync(r){
+    S.cfg=mergeCfg(r.cfg);ROLE=r.role;MGRSELF=!!(r.role==="manager"&&r.my&&r.my.me);
+    if(!MGRSELF)VIEW="admin";
+    if(MGRSELF&&VIEW==="me"){r=Object.assign({},r,r.my);ROLE="staff"}
+    if(ROLE==="staff"){MYSTAFF=r.me;S.checkins=r.mine.checkins;S.tasklogs=r.mine.tasklogs;S.slotsdone=r.slotsdone;S.leave=r.leavecal;S.myLeave=r.mine.leave;S.kudos=r.mine.kudos;S.myCounts=r.myCounts||[];S.myProblems=r.myProblems||[];S.problemInbox=r.problemInbox||[];S.myVideos=r.myVideos||[];S.myPoints=r.myPoints||0;S.myBday=r.myBday||""}
+    else{S.health=r.health||null;S.summary=r.summary||[];S.checkins=r.checkins;S.tasklogs=r.tasklogs;S.leave=r.leave;S.kudos=r.kudos;S.moods=r.moods||[];S.counts=r.counts||[];S.problems=r.problems||[];S.videos=r.videos||[]}
+    if(MGRSELF)MYSTAFF=r.my?r.my.me:MYSTAFF;
 }
 const gth=(id,w)=>`https:\/\/drive.google.com/thumbnail?id=${id}&sz=w${w}`;
 const th=d=>d&&d.fileId?gth(d.fileId,400):"";
@@ -461,7 +469,7 @@ function staffApp(){
   else if(TAB==="leave")body=staffLeave(st);
   else if(TAB==="team")body=staffTeam(st);else body=staffKudos(st);
   return `${header("Hi "+esc(st.name)+" 👋",st.title||ROLES[st.role])}
-  <main>${CLOCK_BAD?`<div class="banner r">⚠ Your phone clock looks wrong. Please fix the date and time.</div>`:""}${body}</main>
+  <main>${MGRSELF?`<button class="aq" style="width:100%;margin-bottom:12px;padding:12px;font-size:15px" data-act="adminView">🧭 Back to Manager dashboard</button>`:""}${CLOCK_BAD?`<div class="banner r">⚠ Your phone clock looks wrong. Please fix the date and time.</div>`:""}${body}</main>
   <div class="bottom">
    <button class="${TAB==="home"?"on":""}" data-act="tab" data-t="home"><span>🏠</span>Home</button>
    <button class="${TAB==="team"?"on":""}" data-act="tab" data-t="team"><span>🎥</span>Team · టీమ్</button>
@@ -546,8 +554,8 @@ function staffKudos(st){
 }
 
 /* ---------- views: admin (owner & manager) ---------- */
-const ADMIN_TABS_M=[["today","Today"],["jobs","Jobs"],["videos","Videos"],["board","Notice board"],["clean","Cleanliness"],["team","Team"],["leave","Leave"],["photos","Photos"],["kudos","Thanks"]];
-const ADMIN_TABS_O=[...ADMIN_TABS_M,["well","Wellbeing"],["setup","Setup"]];
+const ADMIN_TABS_M=[["today","Today"],["jobs","Jobs"],["videos","Videos"],["board","Notice board"],["clean","Cleanliness"],["team","Team"],["leave","Leave"],["photos","Photos"],["kudos","Thanks"],["setup","Setup"]];
+const ADMIN_TABS_O=[...ADMIN_TABS_M,["well","Wellbeing"]];
 const ADMIN_GROUPS=[["g_today","🏠 Today",[["today","Today"]]],["g_work","✅ Work",[["jobs","Jobs"],["clean","Cleanliness"],["photos","Photos"]]],["g_team","👥 Team",[["team","People"],["leave","Leave"],["kudos","Thanks"],["well","Wellbeing"]]],["g_posts","📢 Posts",[["board","Notice board"],["videos","Videos and photos"]]],["g_setup","⚙️ Setup",[["setup","Settings"]]]];
 const GROUP_LAST={};
 function adminGroups(){const ok=new Set((ROLE==="owner"?ADMIN_TABS_O:ADMIN_TABS_M).map(t=>t[0]));return ADMIN_GROUPS.map(([g,l,subs])=>[g,l,subs.filter(x=>ok.has(x[0]))]).filter(x=>x[2].length)}
@@ -556,7 +564,7 @@ function adminApp(){
   if(!tabs.some(t=>t[0]===TAB))TAB="today";
   const pend=S.leave.filter(l=>l.status==="pending").length,reqs=0;
   const groups=adminGroups(),cur=groups.find(g=>g[2].some(x=>x[0]===TAB))||groups[0];GROUP_LAST[cur[0]]=TAB;
-  const tabHtml=`<div class="tabs">${groups.map(([g,l,subs])=>`<button class="tab ${cur[0]===g?"on":""}" data-act="grp" data-g="${g}">${l}${g==="g_team"&&pend?` · ${pend}`:""}</button>`).join("")}</div>`;
+  const tabHtml=`<div class="tabs">${groups.map(([g,l,subs])=>`<button class="tab ${cur[0]===g?"on":""}" data-act="grp" data-g="${g}">${l}${g==="g_team"&&pend?` · ${pend}`:""}</button>`).join("")}${MGRSELF?`<button class="tab" data-act="meView">🙋 My day</button>`:""}</div>`;
   const subHtml=cur[2].length>1?`<div class="chips" style="margin-bottom:12px">${cur[2].map(([k,l])=>`<span class="chip ${TAB===k?"on":""}" data-act="tab" data-t="${k}">${l}${k==="leave"&&pend?` · ${pend}`:""}</span>`).join("")}</div>`:"";
   const t={jobs:adJobs,videos:adVideos,board:adBoard,today:adToday,clean:adClean,team:adTeam,leave:adLeave,photos:adPhotos,kudos:adKudos,well:adWell,setup:adSetup}[TAB];
   const sw=ERR?`<div class="sub" style="text-align:center;margin-top:6px">${esc(ERR)}</div>`:"";
@@ -705,14 +713,14 @@ function jobsCard(c,k0,opt){k0=k0||"tasks";opt=opt||{};const list=c[k0]||[];
 }
 function adSetupAll(){
   if(!DRAFT)DRAFT=JSON.parse(JSON.stringify(S.cfg));
-  if(!S.links&&ROLE==="owner")loadLinks();
+  if(!S.links&&(ROLE==="owner"||ROLE==="manager"))loadLinks();
   const c=DRAFT,L=S.links;
   return `<div class="card"><h3>📲 Staff links</h3><div class="sub">Every person has their own link. Send it on WhatsApp — they just tap it and use it. No login, no app. Please don't post these in a group.</div>
-   ${L?L.links.map(x=>{const url=siteBase(L.base)+"?k="+x.k;const msg="Hi "+x.name+", this is your personal Bowlin staff link for attendance, cleaning photos and leave. Please keep it private: "+url;return `<div style="padding:8px 0;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b class="grow">${esc(x.name)}</b><a class="btn aq sm" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="https:\/\/wa.me/?text=${encodeURIComponent(msg)}">WhatsApp</a><button class="gh sm" data-act="showLink" data-u="${esc(url)}">Show</button><button class="gh sm" data-act="resetLink" data-id="${esc(x.staffId)}">Reset</button></div>`}).join(""):`<div class="sub" style="margin-top:8px">Loading links…</div>`}</div>
-  ${L?`<div class="card"><h3>🔑 Dashboard</h3><div class="sub">Dashboard link (owner and manager): </div><div style="word-break:break-all;font-weight:600;margin:4px 0 8px">${esc(siteBase(L.base)+"?p=dash")}</div>
+   ${L?L.links.map(x=>{const url=siteBase(L.base)+"?k="+x.k;const msg="Hi "+x.name+", this is your personal Bowlin staff link for attendance, cleaning photos and leave. Please keep it private: "+url;return `<div style="padding:8px 0;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b class="grow">${esc(x.name)}</b><a class="btn aq sm" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="https:\/\/wa.me/?text=${encodeURIComponent(msg)}">WhatsApp</a><button class="gh sm" data-act="showLink" data-u="${esc(url)}">Show</button>${ROLE==="owner"?`<button class="gh sm" data-act="resetLink" data-id="${esc(x.staffId)}">Reset</button>`:""}</div>`}).join(""):`<div class="sub" style="margin-top:8px">Loading links…</div>`}</div>
+  ${L&&ROLE==="owner"?`<div class="card"><h3>🔑 Dashboard</h3><div class="sub">Dashboard link (owner and manager): </div><div style="word-break:break-all;font-weight:600;margin:4px 0 8px">${esc(siteBase(L.base)+"?p=dash")}</div>
    <label class="f">Owner code (keep private)</label><input type="text" id="codeO" value="${esc(L.ownerCode)}">
-   <label class="f">Manager code (give to Chetri)</label><input type="text" id="codeM" value="${esc(L.managerCode)}">
-   <button class="gh" style="margin-top:10px" data-act="saveCodes">Save codes</button></div>`:""}
+   <label class="f">Manager code (for the manager code login)</label><input type="text" id="codeM" value="${esc(L.managerCode)}">
+   <div class="sub" style="margin-top:6px">Any letters or numbers, at least 4. Capital or small letters and spaces don't matter. Chetri can also just use his own staff link: it opens the Manager dashboard.</div><button class="gh" style="margin-top:10px" data-act="saveCodes">Save codes</button></div>`:""}
   <div class="card"><h3>🍽️ Closed days (whole team has the day off)</h3><div class="sub">Restaurant is closed on Mondays. Juice and Bakeside stay open. Those teams don't need to punch in or send cleaning photos on closed days.</div>
    ${["foodfloor","kitchen","dish","baker","juice"].map(r=>`<div style="margin-top:8px"><b style="font-size:13px">${esc(ROLES[r])}</b><div class="chips" style="margin-top:4px">${[1,2,3,4,5,6,0].map(d=>`<span class="chip ${((c.closed||{})[r]||[]).includes(d)?"on":""}" data-act="closedDay" data-r="${r}" data-d="${d}">${DOWN[d]}</span>`).join("")}</div></div>`).join("")}</div>
   <div class="card"><h3>📸 Photo rules</h3>
@@ -726,7 +734,7 @@ function adSetupAll(){
    <label class="f">Weekly offs per person per week</label><input type="number" data-d="leave.maxPerWeek" value="${c.leave.maxPerWeek}">
    <label class="f">No-off dates (events), comma separated, YYYY-MM-DD</label><input type="text" data-d="leave.blackout" data-list="1" value="${esc((c.leave.blackout||[]).join(", "))}"></div>
   <div class="card"><h3>👥 Staff</h3>${c.staff.map((s,i)=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="grid g2"><input type="text" data-d="staff.${i}.name" value="${esc(s.name)}"><select data-d="staff.${i}.role">${Object.keys(ROLES).map(r=>`<option value="${r}" ${s.role===r?"selected":""}>${esc(ROLES[r])}</option>`).join("")}</select></div>
-   <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="text" data-d="staff.${i}.title" value="${esc(s.title||"")}" placeholder="Job title"><input type="time" data-d="staff.${i}.start" value="${esc(s.start||"")}" style="max-width:130px"><label style="white-space:nowrap;font-size:12px"><input type="checkbox" data-d="staff.${i}.active" ${s.active!==false?"checked":""}> Active</label></div></div>`).join("")}
+   <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="text" data-d="staff.${i}.title" value="${esc(s.title||"")}" placeholder="Job title"><input type="time" data-d="staff.${i}.start" value="${esc(s.start||"")}" style="max-width:130px"><label style="white-space:nowrap;font-size:12px"><input type="checkbox" data-d="staff.${i}.active" ${s.active!==false?"checked":""}> Active</label></div>${ROLE==="owner"?`<label style="display:block;font-size:12px;margin-top:6px"><input type="checkbox" data-d="staff.${i}.mgr" ${s.mgr?"checked":""}> 🧭 Manager: their link opens the Manager dashboard</label>`:(s.mgr?`<div class="sub" style="margin-top:4px">🧭 Manager</div>`:"")}</div>`).join("")}
    <button class="gh" style="margin-top:10px" data-act="addStaff">+ Add staff</button></div>
   `;
 }
@@ -737,7 +745,8 @@ function adSetup(){
   const parts=adSetupAll().split(/(?=<div class="card"><h3>)/).filter(x=>x.trim());
   const has=(x,w)=>w.some(k=>x.indexOf(k)>=0);
   const secs={links:["Staff links","Dashboard"],staff:["👥 Staff"],schedules:["Closed days"],rules:["Photo rules","Leave rules"]};
-  const names=[["staff","👥 Staff"],["schedules","🗓️ Closed days"],["counts","📦 Counts"],["rules","📏 Rules"],["links","📲 Links and codes"],["storage","💾 Storage and backups"]];
+  const names=ROLE==="owner"?[["staff","👥 Staff"],["schedules","🗓️ Closed days"],["counts","📦 Counts"],["rules","📏 Rules"],["links","📲 Links and codes"],["storage","💾 Storage and backups"]]:[["staff","👥 Staff"],["schedules","🗓️ Closed days"],["counts","📦 Counts"],["rules","📏 Rules"],["links","📲 Staff links"]];
+  if(!names.some(n=>n[0]===SETSEC))SETSEC="staff";
   const chips=`<div class="chips" style="margin-bottom:12px">${names.map(([k,l])=>`<span class="chip ${SETSEC===k?"on":""}" data-act="setSec" data-k="${k}">${l}</span>`).join("")}</div>`;
   let body="";
   if(SETSEC==="storage")body=storageCard();
@@ -846,6 +855,8 @@ const ACTS={
   },
   closeSheet(el,e){if(e.target===el||el.tagName==="BUTTON")closeSheet()},
   tab(el){TAB=el.dataset.t;render();window.scrollTo(0,0)},
+  meView(){if(!MGRSELF)return;VIEW="me";TAB="home";if(LASTR)applySync(LASTR);render();window.scrollTo(0,0);sync()},
+  adminView(){VIEW="admin";TAB="today";if(LASTR)applySync(LASTR);render();window.scrollTo(0,0);sync()},
   grp(el){const g=adminGroups().find(x=>x[0]===el.dataset.g);if(!g)return;const last=GROUP_LAST[g[0]];TAB=last&&g[2].some(x=>x[0]===last)?last:g[2][0][0];render();window.scrollTo(0,0)},
   sub(el){SUBTAB[el.dataset.k]=+el.dataset.v||el.dataset.v;render()},
   async login(){const v=($("#codeIn2")||{}).value.trim();if(!v)return;AUTH.code=v;ERR="";await sync();if(ROLE==="owner"||ROLE==="manager"){try{sessionStorage.setItem("bw_code",v)}catch(e){}TAB="today"}}, 
@@ -875,7 +886,7 @@ const ACTS={
   pf(){},
   async resetLink(el){if(!confirm_("Make a new link for this person? The old link will stop working."))return;try{await api("resetLink",{staffId:el.dataset.id});S.links=null;toast("New link ready ✔");loadLinks()}catch(e){toast("Could not reset")}},
   showLink(el){openSheet(`<h3>Staff link</h3><div style="word-break:break-all;font-weight:600;margin:10px 0">${esc(el.dataset.u)}</div><div class="sub">Long-press to copy, or use the WhatsApp button.</div><button class="gh" style="width:100%;margin-top:12px" data-act="closeSheet">Close</button>`)},
-  async saveCodes(){try{const r=await api("setCodes",{ownerCode:$("#codeO").value.trim(),managerCode:$("#codeM").value.trim()});if(r.ok){toast("Saved ✔");try{const o=$("#codeO").value.trim();if(o.length>=6){AUTH.code=o;sessionStorage.setItem("bw_code",o)}}catch(e){}S.links=null;loadLinks()}}catch(e){toast("Could not save")}},
+  async saveCodes(){try{const r=await api("setCodes",{ownerCode:$("#codeO").value.trim(),managerCode:$("#codeM").value.trim()});if(r.ok){toast("Codes saved ✔");try{const o=$("#codeO").value.replace(/\s+/g,"");AUTH.code=o;sessionStorage.setItem("bw_code",o)}catch(e){}S.links=null;loadLinks()}else toast(r.error||"Could not save",4000)}catch(e){toast("Could not save")}},
   closedDay(el){const c=DRAFT.closed=DRAFT.closed||{};const r=el.dataset.r,d=+el.dataset.d;const a=c[r]||[];c[r]=a.includes(d)?a.filter(x=>x!==d):[...a,d];render()},
   addStaff(){DRAFT.staff.push({id:"s"+Date.now().toString(36),name:"New staff",role:"gaming",title:"",start:"11:00",active:true});render()},
   addTask(){const j={id:"t"+Date.now().toString(36),name:"New job",icon:"🧽",roles:["house"],times:["12:00"],items:["Area clean"]};if(ROLE==="owner"){DRAFT.drafts=DRAFT.drafts||[];DRAFT.drafts.push(j);toast("Added as a draft. Staff cannot see it until you publish.")}else DRAFT.tasks.push(j);render()},
