@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bowlin Rewards · Owner</title>
+<meta name="theme-color" content="#303030">
+<link rel="icon" type="image/png" href="../favicon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+  :root { --aqua:#51F1E3; --teal:#00B3A6; --char:#303030; --grey:#8a8f93; --red:#FF3131; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Poppins, system-ui, sans-serif; background:#f4f6f6; color:var(--char); }
+  header { background:var(--char); padding:12px 16px; display:flex; align-items:center; gap:12px; border-bottom:3px solid var(--aqua); position:sticky; top:0; z-index:2; }
+  header img { height:30px; } header b { color:var(--aqua); font-size:17px; }
+  nav { display:flex; gap:6px; overflow-x:auto; padding:10px 12px; background:#fff; border-bottom:1px solid #e3e6e6; }
+  nav button { flex:none; border:1px solid #d5dada; background:#fff; border-radius:20px; padding:8px 14px; font-size:14px; color:var(--char); }
+  nav button.on { background:var(--teal); color:#fff; border-color:var(--teal); }
+  main { max-width:760px; margin:0 auto; padding:14px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+  .tile { background:#fff; border-radius:14px; padding:12px; box-shadow:0 1px 2px rgba(0,0,0,.06); }
+  .tile .n { font-size:24px; font-weight:700; color:var(--teal); } .tile .l { font-size:13px; color:var(--grey); }
+  .card { background:#fff; border-radius:14px; padding:14px; margin:10px 0; box-shadow:0 1px 2px rgba(0,0,0,.06); }
+  h3 { margin:16px 0 6px; font-size:15px; color:var(--grey); text-transform:uppercase; letter-spacing:.04em; }
+  input, select, textarea { width:100%; padding:11px; border:1px solid #d5dada; border-radius:10px; font-size:15px; margin:4px 0 8px; background:#fff; }
+  button.go { background:var(--teal); color:#fff; border:0; border-radius:10px; padding:12px 16px; font-size:15px; font-weight:600; }
+  table { width:100%; border-collapse:collapse; font-size:13px; } td, th { padding:6px 4px; border-bottom:1px solid #eef0f0; text-align:left; }
+  .warn { background:#fff5e6; border-left:4px solid #f0a020; } .off { background:#fdeaea; border-left:4px solid var(--red); }
+  .err { color:var(--red); } .muted { color:var(--grey); font-size:13px; } label { font-size:13px; color:var(--grey); }
+  #login { max-width:360px; margin:40px auto; }
+</style>
+</head>
+<body>
+<header><img src="../expenses/logo.png" alt="Bowlin"><b>Rewards · Owner</b></header>
+<div id="login" class="card">
+  <input id="pin" type="password" inputmode="numeric" placeholder="Owner PIN">
+  <button class="go" style="width:100%" onclick="go('overview')">Open</button>
+  <p class="err" id="lerr"></p>
+</div>
+<nav id="nav" style="display:none"></nav>
+<main id="main"></main>
+<script>
+  var PIN = '', D = null, TAB = 'overview';
+  var TABS = [['overview','Overview'],['customers','Customers'],['rewards','Rewards'],['whatsapp','WhatsApp'],['health','Data & health'],['settings','Settings']];
+  var API = 'https://script.google.com/macros/s/AKfycbxngCjWzn45SBiYRl21G5V73B8j15UXhe72SfL_bcuNGNtIoAYIIEdydJWg2c-JyumwGQ/exec';
+  function call(action, args, ok) {
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ app: 'rewards', action: 'owner', ownerAction: action, args: args || {}, pin: PIN }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (!j.ok) throw new Error(j.error || 'Something went wrong.'); ok(j.data); })
+      .catch(function (e) {
+        var m = e.message === 'Failed to fetch' ? 'No internet connection. Try again.' : e.message;
+        if (!D) { PIN = ''; document.getElementById('lerr').textContent = m; } else alert(m);
+      });
+  }
+  function go(tab) {
+    if (!PIN) PIN = document.getElementById('pin').value;
+    TAB = tab;
+    call('dashboard', {}, function (d) {
+      D = d; document.getElementById('login').style.display = 'none';
+      var nav = document.getElementById('nav'); nav.style.display = 'flex';
+      nav.innerHTML = TABS.map(function (t) { return '<button class="' + (t[0] === TAB ? 'on' : '') + '" onclick="go(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('');
+      document.getElementById('main').innerHTML = VIEWS[TAB]();
+    });
+  }
+  function rs(p) { return '₹' + Math.round((p || 0) / 100).toLocaleString('en-IN'); }
+  function tile(n, l) { return '<div class="tile"><div class="n">' + n + '</div><div class="l">' + l + '</div></div>'; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+  function status() {
+    var s = D.settings;
+    if (!s.programActive) return '<div class="card off"><b>Program is OFF.</b> Nothing is earned or sent. Switch it on in Settings after you approve the launch.</div>';
+    if (!s.reward.configured) return '<div class="card warn"><b>Reward not chosen yet.</b> Rewards are earned but held, and no reward message goes out.</div>';
+    return '';
+  }
+  var VIEWS = {
+    overview: function () {
+      var b = D.stampBuckets, m = D.messages, brand = Object.keys(D.brand).map(function (k) { return esc(k) + ' ' + D.brand[k]; }).join(' · ') || '—';
+      return status() + '<div class="grid">' +
+        tile(D.members, 'Members') + tile(D.newToday + ' / ' + D.newWeek + ' / ' + D.newMonth, 'New today / week / month') +
+        tile(D.qualifyingVisits, 'Qualifying visits') + tile(D.returning, 'Returning customers') +
+        tile(D.withAvailable, 'Customers with a reward') + tile(D.rewardsEarned, 'Rewards earned') +
+        tile(D.rewardsRedeemed, 'Redeemed') + tile(D.outstanding + (D.pendingConfig ? ' (+' + D.pendingConfig + ' held)' : ''), 'Outstanding') +
+        tile(rs(D.qualifyingRevenuePaise), 'Qualifying revenue') + tile(rs(D.avgBillPaise), 'Average qualifying bill') +
+        tile(D.repeatFrequency, 'Visits per member') + tile(D.oneAway, 'One visit away') + '</div>' +
+        '<h3>Stamps right now</h3><div class="grid">' + [1,2,3,4,5].map(function (k) { return tile(b[k] || 0, k + ' stamp' + (k > 1 ? 's' : '')); }).join('') + '</div>' +
+        '<h3>By brand</h3><div class="card">' + brand + '</div>' +
+        '<h3>Messages</h3><div class="card">Waiting for Chetri: ' + (m.ready_to_send || 0) + ' · Queued: ' + (m.queued || 0) + ' · Sent: ' + (m.sent || 0) + '</div>' +
+        '<div class="muted">Last data: ' + esc(D.checkpoint.lastCollectionDate || 'none yet') + ' · Last processing: ' + esc(D.checkpoint.lastSuccessAt || 'never') + '</div>';
+    },
+    customers: function () {
+      return '<div class="card"><input id="q" placeholder="Name or mobile number"><button class="go" onclick="search()">Search</button></div><div id="res"></div>';
+    },
+    rewards: function () {
+      var f = { available: 'Available', redeemed: 'Redeemed', pending_configuration: 'Held (reward not chosen)', revoked: 'Revoked' };
+      var h = '<h3>Owner review</h3>' + (D.reviews.length ? D.reviews.map(function (r) {
+        return '<div class="card warn">' + esc(r.reason) + '<br><span class="muted">' + esc(r.rewardId) + '</span>' +
+          '<input id="res_' + esc(r.reviewId) + '" placeholder="What did you decide?"><button class="go" onclick="resolve(\'' + esc(r.reviewId) + '\')">Mark resolved</button></div>';
+      }).join('') : '<div class="card muted">Nothing to review.</div>');
+      Object.keys(f).forEach(function (st) {
+        var list = D.rewardsList.filter(function (r) { return r.state === st; });
+        h += '<h3>' + f[st] + ' (' + list.length + ')</h3>';
+        if (list.length) h += '<div class="card"><table>' + list.slice(0, 50).map(function (r) {
+          return '<tr><td>' + esc(r.customerId) + '</td><td>' + esc(r.rewardName || '—') + '</td><td>' + esc(r.earnedOn) + '</td><td>' +
+            (st === 'redeemed' ? '<a href="#" onclick="reverse(\'' + esc(r.rewardId) + '\');return false">undo</a>' : '') + '</td></tr>';
+        }).join('') + '</table></div>';
+      });
+      return h;
+    },
+    whatsapp: function () {
+      var m = D.messages, rows = Object.keys(m).map(function (k) { return '<tr><td>' + esc(k.replace(/_/g, ' ')) + '</td><td>' + m[k] + '</td></tr>'; }).join('');
+      return '<div class="card">Only one message per reward: "reward unlocked" after 6 visits, after 10 AM. <b>cloud</b> = sent automatically once Meta is connected (counts toward the 500/month cap); <b>manual</b> (your choice) = Chetri gets the link by email each morning and taps Send from the Bowlin phone.</div>' +
+        '<div class="card"><table>' + (rows || '<tr><td class="muted">No messages yet.</td></tr>') + '</table></div>' +
+        '<div class="muted">Manual sending from the Bowlin phone costs nothing; automatic sending is about ₹1 per message. Customers who replied STOP are never messaged.</div>';
+    },
+    health: function () {
+      var r = D.lastRun || {};
+      return '<div class="grid">' + tile(r.rowsRead || 0, 'Bills read last run') + tile(r.newVisits || 0, 'New qualifying visits') +
+        tile(r.duplicatesIgnored || 0, 'Duplicates ignored') + tile(r.invalidRows || 0, 'Invalid records') +
+        tile(r.missingPhone || 0, 'Bills without a number') + tile(r.cancelledOrIneligible || 0, 'Cancelled / not eligible') +
+        tile(r.reversedVisits || 0, 'Visits reversed') + tile(D.openReviews, 'Pending review') + '</div>' +
+        '<h3>Recent runs</h3><div class="card"><table>' + D.syncLog.map(function (row) {
+          return '<tr>' + row.slice(0, 4).map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
+    },
+    settings: function () {
+      var s = D.settings, rw = s.reward;
+      return '<div class="card"><label>Program</label><select id="act"><option value="false">OFF</option><option value="true"' + (s.programActive ? ' selected' : '') + '>ON</option></select>' +
+        '<label>Launch date (no stamps before it)</label><input id="ld" type="date" value="' + esc(s.launchDate || '') + '">' +
+        '<label>Minimum single bill (₹)</label><input id="min" type="number" value="' + s.minAmountPaise / 100 + '">' +
+        '<label>Visits per reward</label><input id="req" type="number" value="' + s.requiredVisits + '">' +
+        '<label>Redemption at the counter</label><select id="red"><option value="false">OFF</option><option value="true"' + (s.redemptionEnabled ? ' selected' : '') + '>ON</option></select>' +
+        '<label>Messages</label><select id="mm">' + ['off','test','manual','cloud'].map(function (x) { return '<option' + (s.messagingMode === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>' +
+        '<label>Send time (hour, IST)</label><input id="hr" type="number" value="' + s.sendHourIST + '">' +
+        '<button class="go" onclick="saveMain()">Save</button></div>' +
+        '<h3>Reward</h3><div class="card">' + (rw.configured ? '' : '<p class="muted">Draft, not live yet. Check it and press Save reward to make it live.</p>') + '<label>Reward name</label><input id="rn" value="' + esc(rw.name) + '">' +
+        '<label>Description</label><input id="rd" value="' + esc(rw.description) + '">' +
+        '<label>Eligible items</label><input id="re" value="' + esc(rw.eligibleProducts) + '">' +
+        '<label>Maximum value (₹)</label><input id="rv" type="number" value="' + (rw.maxValuePaise ? rw.maxValuePaise / 100 : '') + '">' +
+        '<label>Where</label><select id="rb">' + ['any','cafe','bakeside'].map(function (x) { return '<option' + (rw.brand === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>' +
+        '<label>Terms</label><textarea id="rt">' + esc(rw.terms) + '</textarea>' +
+        '<button class="go" onclick="saveReward()">Save reward</button><p class="muted">Rewards already earned keep their original reward. Changing the minimum only affects bills from today.</p></div>' +
+        '<h3>Staff redemption PINs</h3><div class="card"><input id="sn" placeholder="Staff name"><input id="sp" type="password" inputmode="numeric" placeholder="Their PIN (4+ digits)">' +
+        '<button class="go" onclick="addStaff()">Save staff PIN</button></div>' +
+        '<h3>Fix a customer</h3><div class="card"><label>Mark WhatsApp consent</label><input id="cp" placeholder="Mobile number"><select id="cs"><option value="opted_in">Agreed</option><option value="opted_out">Stop (STOP)</option></select><button class="go" onclick="consent()">Save</button>' +
+        '<p class="muted">Moving a wrongly typed bill or merging two accounts: open the customer in Customers.</p></div>';
+    }
+  };
+  function search() {
+    document.getElementById('res').innerHTML = '<p class="muted">Searching…</p>';
+    call('search', { q: document.getElementById('q').value }, function (hits) {
+      document.getElementById('res').innerHTML = hits.length ? hits.map(function (h) {
+        var c = h.customer, p = h.progress;
+        return '<div class="card"><b>' + esc(c.names.join(' / ') || 'No name') + '</b> · ' + esc(c.customerId) + '<br>' +
+          '<span class="muted">' + esc(c.phones.join(', ')) + ' · joined ' + esc(c.enrolledOn) + ' · WhatsApp: ' + esc(c.consent.state) + '</span>' +
+          '<p>Visits: <b>' + p.lifetime + '</b> lifetime · <b>' + p.inCycle + '/' + p.required + '</b> this round · rewards available ' + p.available + '</p>' +
+          '<p class="muted">First ' + esc(h.firstVisit || '—') + ' · last ' + esc(h.lastVisit || '—') + ' · recorded spend ' + rs(h.recordedSpendPaise) + ' · qualifying spend ' + rs(h.qualifyingSpendPaise) + '</p>' +
+          '<details><summary>Visits, rewards, messages, history</summary><table>' +
+          h.visits.map(function (v) { return '<tr><td>' + esc(v.date) + '</td><td>' + esc(v.brand) + '</td><td>' + rs(v.amountPaise) + '</td><td class="muted">' + esc(v.billKey) +
+            ' <a href="#" onclick="moveBill(\'' + esc(v.billKey) + '\');return false">wrong number?</a></td></tr>'; }).join('') +
+          h.rewards.map(function (r) { return '<tr><td colspan="4">Reward ' + esc(r.rewardId) + ': ' + esc(r.state) + '</td></tr>'; }).join('') +
+          h.notifications.map(function (n) { return '<tr><td colspan="4">Message ' + esc(n.template) + ': ' + esc(n.status) + '</td></tr>'; }).join('') +
+          h.ledger.slice(-20).map(function (e) { return '<tr><td colspan="4" class="muted">' + esc(e.at.slice(0, 16)) + ' ' + esc(e.type) + '</td></tr>'; }).join('') +
+          '</table><button class="go" onclick="merge(\'' + esc(c.customerId) + '\')">Merge into another account…</button></details></div>';
+      }).join('') : '<div class="card muted">No member found.</div>';
+    });
+  }
+  function patchOk() { alert('Saved.'); go(TAB); }
+  function saveMain() {
+    call('settings', { patch: { programActive: v('act') === 'true', launchDate: v('ld') || null, minAmountPaise: Math.round(+v('min') * 100),
+      requiredVisits: +v('req'), redemptionEnabled: v('red') === 'true', messagingMode: v('mm'), sendHourIST: +v('hr') } }, patchOk);
+  }
+  function saveReward() {
+    var name = v('rn');
+    call('settings', { patch: { reward: { configured: !!name, name: name, description: v('rd'), eligibleProducts: v('re'),
+      maxValuePaise: v('rv') ? Math.round(+v('rv') * 100) : null, brand: v('rb'), terms: v('rt') } } }, patchOk);
+  }
+  function addStaff() { call('staff', { name: v('sn'), pin: v('sp') }, patchOk); }
+  function consent() { call('consent', { phone: v('cp'), state: v('cs') }, patchOk); }
+  function resolve(id) { call('resolve', { reviewId: id, resolution: document.getElementById('res_' + id).value }, patchOk); }
+  function reverse(id) { var r = prompt('Why undo this redemption?'); if (r) call('reverse', { rewardId: id, reason: r }, patchOk); }
+  function moveBill(key) { var to = prompt('Correct mobile number for this bill?'); if (!to) return; var r = prompt('Reason?'); if (r) call('reassign', { billKey: key, toPhone: to, reason: r }, patchOk); }
+  function merge(from) { var to = prompt('Merge into which member ID (e.g. BR100012)?'); if (!to) return; var r = prompt('Reason?'); if (r) call('merge', { fromId: from, toId: to, reason: r }, patchOk); }
+  function v(id) { return document.getElementById(id).value; }
+</script>
+</body>
+</html>
