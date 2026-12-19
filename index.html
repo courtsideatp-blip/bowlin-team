@@ -568,7 +568,7 @@ function adminApp(){
   const subHtml=cur[2].length>1?`<div class="chips" style="margin-bottom:12px">${cur[2].map(([k,l])=>`<span class="chip ${TAB===k?"on":""}" data-act="tab" data-t="${k}">${l}${k==="leave"&&pend?` · ${pend}`:""}</span>`).join("")}</div>`:"";
   const t={jobs:adJobs,videos:adVideos,board:adBoard,today:adToday,clean:adClean,team:adTeam,leave:adLeave,photos:adPhotos,kudos:adKudos,well:adWell,setup:adSetup}[TAB];
   const sw=ERR?`<div class="sub" style="text-align:center;margin-top:6px">${esc(ERR)}</div>`:"";
-  return `${header(ROLE==="owner"?"Owner view":"Manager view",fmtT(now())+" · "+dLabel(dayOf(now())),tabHtml)}<main>${subHtml}${TAB==="today"?bookingsCard()+reviewCard()+bdayAdminCard():""}${TAB==="videos"?feedCard():""}${t()}${sw}</main>`;
+  return `${header(ROLE==="owner"?"Owner view":"Manager view",fmtT(now())+" · "+dLabel(dayOf(now())),tabHtml)}<main>${subHtml}${TAB==="today"?mgrAttendCard()+bookingsCard()+reviewCard()+bdayAdminCard():""}${TAB==="videos"?feedCard():""}${t()}${sw}</main>`;
 }
 function historyCard(){const h=((DRAFT||S.cfg).history||[]).slice().reverse().slice(0,15);return `<div class="card"><h3>🕘 Change history</h3>${h.length?`<div class="list">${h.map(x=>`<div><div class="grow"><b>${esc(x.text)}</b><div class="sub">${dLabel(dayOf(x.ts))} ${fmtT(x.ts)} · ${esc(x.by==="owner"?"Owner":"Manager")}</div></div></div>`).join("")}</div>`:`<div class="sub">No changes recorded yet. Every save is listed here.</div>`}</div>`}
 function adJobs(){
@@ -1117,6 +1117,13 @@ function bdayCard(st){
   const md=S.myBday;
   if(md&&!S.bdayEdit){const p=md.split("-").map(Number);return `<div class="card"><h3>🎂 My birthday</h3><div class="sub">Saved: <b>${p[1]} ${MON[p[0]-1]}</b>. The team will celebrate with you! <u data-act="bdayEdit" style="cursor:pointer">Change</u></div></div>`}
   return `<div class="card"><h3>🎂 My birthday</h3><div class="sub">Tell us your birthday so we can celebrate with you.</div><div style="display:flex;gap:8px;margin-top:8px"><select id="bdD">${[...Array(31)].map((_,i)=>`<option value="${i+1}">${i+1}</option>`).join("")}</select><select id="bdM">${MON.map((x,i)=>`<option value="${i+1}">${x}</option>`).join("")}</select></div><button class="aq" style="width:100%;margin-top:10px" data-act="saveBday">Save 🎂</button></div>`;
+}
+function mgrAttendCard(){
+  if(!MGRSELF||!MYSTAFF)return "";
+  const st=MYSTAFF,today=dayOf(now()),ci=(S.checkins||[]).find(c=>c.staffId===st.id&&c.day===today);
+  if(ci){const late=(ci.lateMin||0)>S.cfg.rules.graceMin;
+    return `<div class="card" style="border:2px solid ${late?"var(--warn)":"var(--ok)"};margin-bottom:12px"><div style="display:flex;gap:12px;align-items:center">${avatar(st,ci)}<div class="grow"><b style="font-size:16px">${late?"Your attendance is marked":"Your attendance is marked on time ✔"}</b><div class="sub">${fmtT(ci.ts)}${late?` · ${ci.lateMin} min after ${t12(st.start)}`:""}</div></div></div></div>`}
+  return `<div class="card" style="margin-bottom:12px"><h3>Your attendance</h3><div class="sub">${st.start?`Your shift starts at ${t12(st.start)}. `:""}Take your photo to mark attendance.</div></div><div class="big" data-act="checkin">📸 Mark attendance<small>హాజరు వేయండి — your photo</small></div><div style="height:12px"></div>`;
 }
 function bdayAdminCard(){
   const B=S.birthdays||[];
