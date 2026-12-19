@@ -859,7 +859,7 @@ const ACTS={
   adminView(){VIEW="admin";TAB="today";if(LASTR)applySync(LASTR);render();window.scrollTo(0,0);sync()},
   grp(el){const g=adminGroups().find(x=>x[0]===el.dataset.g);if(!g)return;const last=GROUP_LAST[g[0]];TAB=last&&g[2].some(x=>x[0]===last)?last:g[2][0][0];render();window.scrollTo(0,0)},
   sub(el){SUBTAB[el.dataset.k]=+el.dataset.v||el.dataset.v;render()},
-  async login(){const v=($("#codeIn2")||{}).value.trim();if(!v)return;AUTH.code=v;ERR="";await sync();if(ROLE==="owner"||ROLE==="manager"){try{sessionStorage.setItem("bw_code",v)}catch(e){}TAB="today"}}, 
+  async login(){const v=($("#codeIn2")||{}).value.trim();if(!v)return;AUTH.code=v;ERR="";await sync();await preferOwnLink();if(ROLE==="owner"||ROLE==="manager"){try{sessionStorage.setItem("bw_code",v)}catch(e){}TAB="today"}}, 
   checkin(){startCapture({kind:"checkin",staff:MYSTAFF,title:"Mark attendance · హాజరు",sub:"Stand at the entrance and take a photo of the entrance.",stamp:"ENTRANCE CHECK-IN",mood:0})},
   mood(el){CAP&&(CAP.mood=+el.dataset.v);document.querySelectorAll(".moods button").forEach(b=>b.classList.toggle("on",b===el))},
   task(el){const t=S.cfg.tasks.find(x=>x.id===el.dataset.t);if(!t)return;if(t.proof==="tap")return startTap(t,el.dataset.s);startCapture({kind:"task",staff:MYSTAFF,task:t,slot:el.dataset.s,items:t.items,title:`${t.icon||""} ${t.name}`,sub:`${t12(el.dataset.s)} check. Tick the jobs, then take ONE photo of the area.`,stamp:t.name.toUpperCase()+" "+t12(el.dataset.s)})},
@@ -1064,11 +1064,17 @@ function draw(){
   const nt=document.querySelector(".tabs");if(nt){nt.scrollLeft=tsl;const on=nt.querySelector(".on");if(on){const l=on.offsetLeft,r=l+on.offsetWidth;if(l<nt.scrollLeft+8||r>nt.scrollLeft+nt.clientWidth-8)nt.scrollLeft=Math.max(0,l-(nt.clientWidth-on.offsetWidth)/2)}}
   window.scrollTo(0,sy);
 }
+/* a manager who opens the dashboard with the manager code but also has his own staff link saved on this phone: use the link so "Your attendance" and "My day" work */
+async function preferOwnLink(){
+  if(ROLE!=="manager"||MGRSELF||!AUTH.k)return;
+  const c=AUTH.code;AUTH.code="";
+  try{await sync();if(ROLE!=="manager"||!MGRSELF){AUTH.code=c;await sync()}}catch(e){AUTH.code=c}
+}
 async function boot(){
   applyTxt();render();
   if(BOOT.p==="dash"){
     let c=BOOT.c||"";if(!c){try{c=sessionStorage.getItem("bw_code")||""}catch(e){}}
-    if(c){AUTH.code=c;await sync()}else{ROLE="login";render()}
+    if(c){AUTH.code=c;await sync();await preferOwnLink()}else{ROLE="login";render()}
   }else if(BOOT.k){await sync()}
   else{ROLE="nolink";render()}
   setInterval(()=>{if(ROLE==="boot"||ROLE==="login"||ROLE==="nolink"||UPL)return;if(document.querySelector(".modal"))return;const ae=document.activeElement;if(ae&&["INPUT","TEXTAREA","SELECT"].includes(ae.tagName))return;sync()},30000);
@@ -1119,6 +1125,7 @@ function bdayCard(st){
   return `<div class="card"><h3>🎂 My birthday</h3><div class="sub">Tell us your birthday so we can celebrate with you.</div><div style="display:flex;gap:8px;margin-top:8px"><select id="bdD">${[...Array(31)].map((_,i)=>`<option value="${i+1}">${i+1}</option>`).join("")}</select><select id="bdM">${MON.map((x,i)=>`<option value="${i+1}">${x}</option>`).join("")}</select></div><button class="aq" style="width:100%;margin-top:10px" data-act="saveBday">Save 🎂</button></div>`;
 }
 function mgrAttendCard(){
+  if(ROLE==="manager"&&!MGRSELF)return `<div class="card" style="margin-bottom:12px"><h3>Your attendance</h3><div class="sub">To mark your own attendance, open your personal staff link (the one sent to you on WhatsApp) once on this phone. After that this card shows the Mark attendance button here.</div></div>`;
   if(!MGRSELF||!MYSTAFF)return "";
   const st=MYSTAFF,today=dayOf(now()),ci=(S.checkins||[]).find(c=>c.staffId===st.id&&c.day===today);
   if(ci){const late=(ci.lateMin||0)>S.cfg.rules.graceMin;
