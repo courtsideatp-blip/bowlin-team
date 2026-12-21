@@ -131,12 +131,31 @@
       { h: "Visits near festivals", n: 1, v: function (r) { return r.festival_share + "%"; } }, VISITS, LAST]));
   }
 
+  /* One message, as the customer sees it. */
+  function bubble(m, colour, note) {
+    var k = el("i", "pin-key"), text = m.text ? m.text.replace("{first}", "[name]").replace("{bal}", "₹\u2060[balance]") : "Wording not added to messages.json yet.";
+    k.style.background = colour;
+    var version = (m.variant || "").split("-")[0];
+    return add(el("div", "pin-msg"), add(el("div", "pin-head"),
+      add(el("b"), k, document.createTextNode(nice(m.type) + (version ? " " + version : ""))), el("span", "pin-mute", note)),
+      el("p", m.text ? "pin-bubble" : "pin-mute", text));
+  }
+
   function pie(d) {
     var c = card("Spare Call messages by type", null, "Each day's list, out of at most " + d.cap + " a day.");
-    if (!d.days.length) return add(c, el("p", "", "No Spare Call messages in the log yet."));
-    var colour = Object.assign({}, COLOUR), spare = SPARE.slice();
+    var colour = Object.assign({}, COLOUR), spare = SPARE.slice(), sent = {};
+    function key(m) { return m.type + "|" + m.variant; }
+    d.days.forEach(function (x) { x.variants.forEach(function (v) { sent[key(v)] = 1; }); });
+    var next = d.messages.filter(function (m) { return !sent[key(m)]; });
+    function upcoming() {
+      if (!next.length) return;
+      add(c, el("h4", "", "Not sent yet"), next.reduce(function (g, m) {
+        return add(g, bubble(m, colour[m.type] || "#8a959b", m.starts ? "From " + when(m.starts) : "Not used so far"));
+      }, el("div", "pin-msgs")));
+    }
+    if (!d.days.length) { add(c, el("p", "", "No Spare Call messages in the log yet.")); upcoming(); return c; }
     d.days.forEach(function (x) { Object.keys(x.types).forEach(function (t) { if (!colour[t]) colour[t] = spare.shift() || "#8a959b"; }); });
-    var order = Object.keys(colour), pick = el("select"), out = el("div", "pin-pie");
+    var order = Object.keys(colour), pick = el("select"), out = el("div", "pin-pie"), msgs = el("div", "pin-msgs"), title = el("h4");
     pick.setAttribute("aria-label", "Day");
     d.days.slice().reverse().forEach(function (x) { var o = el("option", "", when(x.day)); o.value = x.day; pick.appendChild(o); });
     function draw() {
@@ -168,15 +187,23 @@
         a = b;
       });
       out.textContent = "";
-      var key = table([
+      var legend = table([
         { h: "Type", v: function (t) { var k = el("i", "pin-key"); k.style.background = colour[t];
           return add(document.createDocumentFragment(), k, document.createTextNode(nice(t))); } },
         { h: "Messages", n: 1, v: function (t) { return num(x.types[t]); } }, { h: "Share", n: 1, v: share }], types);
-      key.className = "";
-      add(out, add(el("div"), svg, tip), key);
+      legend.className = "";
+      add(out, add(el("div"), svg, tip), legend);
+      title.textContent = "Messages on the " + when(x.day) + " list";
+      msgs.textContent = "";
+      x.variants.slice().sort(function (p, q) { return order.indexOf(p.type) - order.indexOf(q.type); }).forEach(function (v) {
+        var m = d.messages.filter(function (y) { return key(y) === key(v); })[0] || v;
+        msgs.appendChild(bubble(m, colour[v.type], num(v.count) + (v.count === 1 ? " customer" : " customers")));
+      });
     }
     pick.onchange = draw; draw();
-    return add(c, add(el("div", "pin-tools"), pick), out);
+    add(c, add(el("div", "pin-tools"), pick), out, title, msgs);
+    upcoming();
+    return d.ending ? add(c, el("p", "pin-mute", "Every message also ends with: " + d.ending.replace(/\n/g, " "))) : c;
   }
 
   function show(root, d) {

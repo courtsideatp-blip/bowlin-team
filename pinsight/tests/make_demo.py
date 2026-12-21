@@ -37,7 +37,7 @@ def make(out, today=date(2027, 1, 10)):
     for i in range(46, 320):
         for k in range(rnd.randint(1, 5)):
             visit(i, start + timedelta(rnd.randint(0, 190)), bowl=rnd.choice([0, 1, 2]), cricket=rnd.choice([0, 0, 1]), arcade=1 + i % 2)
-    kinds = [("balance_reminder", "A-original")] * 3 + [("whats_new", "A-news"), ("weekday_offer", "A-offer")]
+    kinds = [("balance_reminder", v) for v in ("A-original", "B-friends", "C-short")] + [("whats_new", "A-news"), ("weekday_offer", "A-offer")]
     for n in range(200):
         d = date(2026, 12, 20) + timedelta(n // 20)
         t, v = kinds[n % 5]

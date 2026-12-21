@@ -2,7 +2,7 @@
 .pin{--p-bg:#303030;--p-card:#262b2f;--p-line:#434b50;--p-ink:#fff;--p-mute:#b4bfc5;--p-aqua:#51F1E3;--p-red:#ff8a8a;
   container-type:inline-size;color:var(--p-ink);background:var(--p-bg);font-size:15px;line-height:1.45;padding:16px;border-radius:16px;text-align:left}
 .pin *,.pin *::before{box-sizing:border-box}
-.pin h2,.pin h3,.pin p{margin:0;color:inherit}
+.pin h2,.pin h3,.pin h4,.pin p{margin:0;color:inherit}
 .pin h2{font-size:22px;line-height:1.2}
 .pin h3{font-size:18px;line-height:1.25}
 .pin .pin-top{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between;margin-bottom:14px}
@@ -36,6 +36,12 @@
 .pin .pin-pie table{margin-top:0}
 .pin .pin-key{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px}
 .pin .pin-tip{min-height:1.5em;margin-top:8px;text-align:center;font-size:14px}
+.pin h4{font-size:15px;margin-top:20px}
+.pin .pin-msgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px;margin-top:10px}
+.pin .pin-msg b{font-weight:600}
+.pin .pin-msg .pin-mute{white-space:nowrap}
+.pin .pin-msg p.pin-mute{white-space:normal}
+.pin .pin-bubble{margin-top:6px;padding:10px 12px;background:#005c4b;border-radius:4px 12px 12px 12px;font-size:14px;overflow-wrap:anywhere}
 @container (max-width:560px){
   .pin .pin-pie{grid-template-columns:1fr}
   .pin .pin-pie>div:first-child{max-width:240px;width:100%;margin:0 auto}

@@ -356,11 +356,18 @@ def holiday_regulars(C, sends, stops, cfg, today, start, through):
 def spare_call_days(sends):
     days = defaultdict(Counter)
     for s in sends:
-        days[s["day"].isoformat()][s["type"]] += 1
-    return [{"day": d, "types": dict(sorted(c.items()))} for d, c in sorted(days.items())]
+        days[s["day"].isoformat()][(s["type"], s["variant"])] += 1
+    out = []
+    for d, c in sorted(days.items()):
+        types = Counter()
+        for (t, _), n in c.items():
+            types[t] += n
+        out.append({"day": d, "types": dict(sorted(types.items())),
+                    "variants": [{"type": t, "variant": v, "count": n} for (t, v), n in sorted(c.items())]})
+    return out
 
 
-def build(data, sends, stops, cfg, today, exclude=()):
+def build(data, sends, stops, cfg, today, exclude=(), messages=None):
     C = customers(data, exclude)
     if not C:
         raise SourceError("No customers with a usable phone number were found")
@@ -371,7 +378,8 @@ def build(data, sends, stops, cfg, today, exclude=()):
             "squad_leaders": squad_leaders(C), "cross_sell": cross_sell(C),
             "strike_rate": strike_rate(C, sends, through),
             "holiday_regulars": holiday_regulars(C, sends, stops, cfg, today, start, through),
-            "spare_call": {"days": spare_call_days(sends), "cap": 45}}
+            "spare_call": {"days": spare_call_days(sends), "cap": 45,
+                           "messages": (messages or {}).get("messages", []), "ending": (messages or {}).get("ending", "")}}
 
 
 def write_private(path, obj):
@@ -393,6 +401,7 @@ def main(argv=None):
     a.add_argument("--source", required=True, help="newest es_*.sql backup, or a folder of FunSquare CSVs")
     a.add_argument("--sent-log", help="Spare Call 'Sent log' tab saved as CSV")
     a.add_argument("--festivals", default=os.path.join(HERE, "festivals.json"))
+    a.add_argument("--messages", default=os.path.join(HERE, "messages.json"), help="message wording, for previews")
     a.add_argument("--exclude", help="text file of phones to leave out (staff, house cards), one per line")
     a.add_argument("--today", help="YYYY-MM-DD, for testing")
     a.add_argument("--out", required=True)
@@ -400,14 +409,16 @@ def main(argv=None):
     try:
         with open(o.festivals, encoding="utf-8") as f:
             cfg = json.load(f)
+        with open(o.messages, encoding="utf-8") as f:
+            messages = json.load(f)
         exclude = set()
         if o.exclude:
             with open(o.exclude, encoding="utf-8-sig") as f:
                 exclude = {phone10(x) for x in f} - {""}
         sends, stops = read_sent_log(o.sent_log)
         out = build(read_source(o.source), sends, stops, cfg,
-                    date.fromisoformat(o.today) if o.today else date.today(), exclude)
-    except (SourceError, OSError) as e:
+                    date.fromisoformat(o.today) if o.today else date.today(), exclude, messages)
+    except (SourceError, OSError, ValueError) as e:
         print("FAILED: %s" % e, file=sys.stderr)
         return 1
     write_private(o.out, out)

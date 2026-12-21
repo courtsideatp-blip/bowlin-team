@@ -1,0 +1,53 @@
+{
+  "note": "Copy of the approved Spare Call wording, for previews only. Changing it here does not change what is sent.",
+  "ending": "— Team Bowlin, NH-44, Anantapur\n(Reply STOP if you don't want messages from us.)",
+  "messages": [
+    {
+      "type": "balance_reminder",
+      "variant": "A-original",
+      "text": "Hi {first}! 🎳 You still have {bal} on your Bowlin card. Come play this week — bowling, arcade and Bakeside desserts are waiting for you."
+    },
+    {
+      "type": "balance_reminder",
+      "variant": "B-friends",
+      "text": "Hi {first}! Your Bowlin card still has {bal} on it 🎳 Perfect excuse for a game with your friends this week. See you at the lanes!"
+    },
+    {
+      "type": "balance_reminder",
+      "variant": "C-short",
+      "text": "Hi {first}, quick reminder from Bowlin 🎳 {bal} is waiting on your card. Drop in for a game anytime this week!"
+    },
+    {
+      "type": "whats_new",
+      "variant": "A-news",
+      "text": "Hi {first}! It's been a while 🎳 There's lots new at Bowlin: turn yourself into a movie poster at our AI Talkies booth, and try the new Bakeside desserts (waffles, cheesecakes and more). Come say hi this week!"
+    },
+    {
+      "type": "whats_new",
+      "variant": "B-dessert",
+      "text": "Hi {first}! 🧇 Bakeside at Bowlin now has waffles, cheesecakes and more, and our new AI Talkies booth makes you the star of your own movie poster 🎬 Drop by for a game and a dessert!"
+    },
+    {
+      "type": "weekday_offer",
+      "variant": "A-offer",
+      "text": "Hi {first}! 🎳 Weekday special at Bowlin: bowling at just ₹250 per game (usually ₹350), Monday to Thursday, 11 AM to 5 PM. Valid till 31 Dec. Perfect for a game with friends!"
+    },
+    {
+      "type": "weekday_offer",
+      "variant": "B-offer-short",
+      "text": "Hi {first}, beat the weekend rush 🎳 Bowling is ₹250 per game at Bowlin, Mon–Thu, 11 AM–5 PM (till 31 Dec). See you on the lanes!"
+    },
+    {
+      "type": "holiday",
+      "variant": "A-family",
+      "text": "Hi {first}! 🪁 Sankranti holidays are coming! Bring your family and friends to Bowlin for bowling, arcade games and Bakeside desserts. See you at the lanes!",
+      "starts": "2027-01-08"
+    },
+    {
+      "type": "holiday",
+      "variant": "B-gang",
+      "text": "Hi {first}, got plans for the Sankranti holidays? 🎳 Get your gang together for a game at Bowlin. We'd love to see you again!",
+      "starts": "2027-01-08"
+    }
+  ]
+}

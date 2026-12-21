@@ -26,7 +26,12 @@ class Tests(unittest.TestCase):
             args = ["--source", t + "/es_demo.sql", "--sent-log", t + "/sent_log.csv", "--out", out, "--today", "2027-01-10"]
             self.assertEqual(B.main(args), 0)
             with open(out, encoding="utf-8") as f:
-                self.assertGreater(len(json.load(f)["squad_leaders"]["rows"]), 0)
+                p = json.load(f)
+            self.assertGreater(len(p["squad_leaders"]["rows"]), 0)
+            known = {(m["type"], m["variant"]) for m in p["spare_call"]["messages"]}
+            for d in p["spare_call"]["days"]:
+                self.assertEqual(sum(v["count"] for v in d["variants"]), sum(d["types"].values()))
+                self.assertLessEqual({(v["type"], v["variant"]) for v in d["variants"]}, known)
 
     def test_failure_keeps_old_file(self):
         with tempfile.TemporaryDirectory() as t:

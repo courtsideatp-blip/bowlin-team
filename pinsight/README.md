@@ -8,6 +8,7 @@ A read-only section for Bowlin Command: squad leaders, cross-sell, Strike Rate, 
 |---|---|
 | `build_pinsight.py` | Reads the newest FunSquare backup and the Spare Call sent log, writes `pinsight.json`. Python standard library only. |
 | `festivals.json` | Festival dates. Add next year's here, after checking them. |
+| `messages.json` | Copy of the approved Spare Call wording, for the previews. Update it when wording changes; it does not change what is sent. |
 | `pinsight.js`, `pinsight.css` | The section. All styles sit under `.pin`. |
 | `tests/` | Made-up customers, tests and a preview page. |
 
