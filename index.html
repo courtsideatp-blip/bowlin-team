@@ -235,6 +235,9 @@ const th=d=>d&&d.fileId?gth(d.fileId,400):"";
 const fullImg=d=>d&&d.fileId?gth(d.fileId,1600):"";
 const blobB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(b)});
 const isClosed=(role,day)=>((S.cfg.closed||{})[role]||[]).includes(dow(day));
+/* a person marked "works on closed days" (e.g. Mallikaarjun works Mondays) is never off on his team's closed day */
+const isClosedS=(st,day)=>!!st&&!st.worksClosed&&isClosed(st.role,day);
+const staffById_=id=>(S.cfg.staff||[]).find(x=>x.id===id);
 const taskDue=(t,day)=>{const r=t.rec;if(!r||r.t==="daily")return true;const dt=new Date(day+"T12:00:00Z");
   if(r.t==="week")return (r.days||[]).includes(dt.getUTCDay());
   if(r.t==="every"){const n=Math.max(1,+r.n||1),f=new Date((r.from||day)+"T12:00:00Z"),df=Math.round((dt-f)/864e5);return df>=0&&df%n===0}
@@ -246,7 +249,7 @@ const recText=t=>{const r=t.rec;if(!r||r.t==="daily")return "Every day";
   if(r.t==="every")return "Every "+(+r.n||1)+" days from "+(r.from||"");
   if(r.t==="month")return "Monthly on day "+(+r.dom||1);
   if(r.t==="once")return "Only on "+(r.from||"");return ""};
-const taskActive=(t,day)=>taskDue(t,day)&&((t.roles&&t.roles.length)?t.roles.some(r=>!isClosed(r,day)):true);
+const taskActive=(t,day)=>taskDue(t,day)&&((t.roles&&t.roles.length)?(t.roles.some(r=>!isClosed(r,day))||(t.staff||[]).some(id=>{const x=staffById_(id);return x&&x.worksClosed&&x.active!==false})):true);
 
 /* ---------- utils ---------- */
 function toast(m,ms=2600){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),ms)}
@@ -329,7 +332,7 @@ function groupOff(role,day,exceptId){return activeLeaves().filter(l=>l.role===ro
 function validateOff(st,day){
   const L=S.cfg.leave,t=dayOf(now());
   if(day<addD(t,L.minNotice))return `Please ask at least ${L.minNotice} day before.`;
-  if(((S.cfg.closed||{})[st.role]||[]).length)return "Your weekly off is Monday (restaurant closed). For any other day use Emergency leave.";
+  if(!st.worksClosed&&((S.cfg.closed||{})[st.role]||[]).length)return "Your weekly off is Monday (restaurant closed). For any other day use Emergency leave.";
   const d=dow(day);if(d<1||d>4)return "Offs are only Monday to Thursday. Friday, Saturday and Sunday are busy days.";
   if((L.blackout||[]).includes(day))return "No offs on this day (special event).";
   if(activeLeaves().some(l=>l.staffId===st.id&&(l.dates||[]).includes(day)))return "You already have leave on this day.";
@@ -363,7 +366,7 @@ function staffStats(st,n){
   for(const d of days){
     const ci=S.checkins.find(c=>c.staffId===st.id&&c.day===d);
     const lv=myLeaveOn(st.id,d);
-    if(isClosed(st.role,d)&&!ci){strip.push("c");continue}
+    if(isClosedS(st,d)&&!ci){strip.push("c");continue}
     if(lv&&!ci){leave++;strip.push("v");continue}
     if(d===today&&!ci){strip.push("n");continue}
     exp++;
@@ -490,7 +493,7 @@ function staffHome(st,today,ci,lv){
     h+=`<div class="card"><h3>Good ${new Date(n).getHours?"day":"day"}!</h3><div class="sub">${st.start?`Your shift starts at ${t12(st.start)}. `:""}Take a photo of the entrance to mark your attendance.</div></div>
     <div class="big" data-act="checkin">📸 Mark attendance<small>హాజరు వేయండి — entrance photo</small></div><div style="height:12px"></div>`;
   }
-  const closedToday=isClosed(st.role,today);
+  const closedToday=isClosedS(st,today);
   if(closedToday&&!ci)h=`<div class="banner b">🍽️ The restaurant is closed on Mondays — it is your weekly off. Enjoy! 🌴</div>`+h.replace(/<div class="card"><h3>Good day![\s\S]*?<div style="height:12px"><\/div>/,"");
   h+=noticeCards()+bookingsCard();
   const tasks=closedToday?[]:tasksFor(st,today);
@@ -582,7 +585,7 @@ function adToday(){
     const ci=S.checkins.find(c=>c.staffId===s.id&&c.day===today),lv=myLeaveOn(s.id,today);
     let st="wait",txt="Not yet";
     if(ci){st=ci.lateMin>grace?"late":"ok";txt=ci.lateMin>grace?`Late ${ci.lateMin}m · ${fmtT(ci.ts)}`:`On time · ${fmtT(ci.ts)}`}
-    else if(isClosed(s.role,today)){st="leave";txt="Weekly off (Mon)"}
+    else if(isClosedS(s,today)){st="leave";txt="Weekly off (Mon)"}
     else if(lv){st="leave";txt="On leave"}
     else if(s.start&&m>hm(s.start)+grace){st="no";txt=`Not in (${m-hm(s.start)}m late)`}
     else if(!s.start){txt="—"}
@@ -734,7 +737,7 @@ function adSetupAll(){
    <label class="f">Weekly offs per person per week</label><input type="number" data-d="leave.maxPerWeek" value="${c.leave.maxPerWeek}">
    <label class="f">No-off dates (events), comma separated, YYYY-MM-DD</label><input type="text" data-d="leave.blackout" data-list="1" value="${esc((c.leave.blackout||[]).join(", "))}"></div>
   <div class="card"><h3>👥 Staff</h3>${c.staff.map((s,i)=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="grid g2"><input type="text" data-d="staff.${i}.name" value="${esc(s.name)}"><select data-d="staff.${i}.role">${Object.keys(ROLES).map(r=>`<option value="${r}" ${s.role===r?"selected":""}>${esc(ROLES[r])}</option>`).join("")}</select></div>
-   <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="text" data-d="staff.${i}.title" value="${esc(s.title||"")}" placeholder="Job title"><input type="time" data-d="staff.${i}.start" value="${esc(s.start||"")}" style="max-width:130px"><label style="white-space:nowrap;font-size:12px"><input type="checkbox" data-d="staff.${i}.active" ${s.active!==false?"checked":""}> Active</label></div>${ROLE==="owner"?`<label style="display:block;font-size:12px;margin-top:6px"><input type="checkbox" data-d="staff.${i}.mgr" ${s.mgr?"checked":""}> 🧭 Manager: their link opens the Manager dashboard</label>`:(s.mgr?`<div class="sub" style="margin-top:4px">🧭 Manager</div>`:"")}</div>`).join("")}
+   <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="text" data-d="staff.${i}.title" value="${esc(s.title||"")}" placeholder="Job title"><input type="time" data-d="staff.${i}.start" value="${esc(s.start||"")}" style="max-width:130px"><label style="white-space:nowrap;font-size:12px"><input type="checkbox" data-d="staff.${i}.active" ${s.active!==false?"checked":""}> Active</label></div>${((S.cfg.closed||{})[s.role]||[]).length?`<label style="display:block;font-size:12px;margin-top:6px"><input type="checkbox" data-d="staff.${i}.worksClosed" ${s.worksClosed?"checked":""}> Works on his team's closed days (no weekly off)</label>`:""}${ROLE==="owner"?`<label style="display:block;font-size:12px;margin-top:6px"><input type="checkbox" data-d="staff.${i}.mgr" ${s.mgr?"checked":""}> 🧭 Manager: their link opens the Manager dashboard</label>`:(s.mgr?`<div class="sub" style="margin-top:4px">🧭 Manager</div>`:"")}</div>`).join("")}
    <button class="gh" style="margin-top:10px" data-act="addStaff">+ Add staff</button></div>
   `;
 }
@@ -1089,7 +1092,7 @@ function streakOf_(st){
   const days=rangeDays(60).slice().reverse();let n=0;
   for(let i=0;i<days.length;i++){const d=days[i];
     if(S.checkins.some(c=>c.staffId===st.id&&c.day===d)){n++;continue}
-    if(isClosed(st.role,d)||myLeaveOn(st.id,d))continue;
+    if(isClosedS(st,d)||myLeaveOn(st.id,d))continue;
     if(i===0)continue;
     break;
   }
