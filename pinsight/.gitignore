@@ -1,0 +1,8 @@
+# Customer data must never be committed: this repository is public.
+*.csv
+*.sql
+*.bak*
+pinsight.json
+exclude_phones.txt
+demo/
+__pycache__/

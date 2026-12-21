@@ -1,0 +1,47 @@
+/* Pinsight: every rule is scoped under .pin so nothing else in Command changes. */
+.pin{--p-bg:#303030;--p-card:#262b2f;--p-line:#434b50;--p-ink:#fff;--p-mute:#b4bfc5;--p-aqua:#51F1E3;--p-red:#ff8a8a;
+  container-type:inline-size;color:var(--p-ink);background:var(--p-bg);font-size:15px;line-height:1.45;padding:16px;border-radius:16px;text-align:left}
+.pin *,.pin *::before{box-sizing:border-box}
+.pin h2,.pin h3,.pin p{margin:0;color:inherit}
+.pin h2{font-size:22px;line-height:1.2}
+.pin h3{font-size:18px;line-height:1.25}
+.pin .pin-top{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+.pin .pin-mute{color:var(--p-mute);font-size:13px}
+.pin .pin-warn{color:var(--p-red);font-size:14px;font-weight:600}
+.pin .pin-card{background:var(--p-card);border-radius:14px;padding:16px;margin-top:14px}
+.pin .pin-head{display:flex;gap:12px;align-items:baseline;justify-content:space-between}
+.pin .pin-big{font-size:26px;font-weight:700;color:var(--p-aqua);line-height:1}
+.pin .pin-card>p{margin-top:6px;max-width:70ch}
+.pin .pin-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pin input,.pin select,.pin button{font:inherit;color:var(--p-ink);background:var(--p-bg);border:1px solid #7d888e;border-radius:10px;min-height:44px;padding:8px 12px;max-width:100%}
+.pin input{flex:1 1 200px;min-width:0}
+.pin select{flex:0 1 auto}
+.pin input::placeholder{color:var(--p-mute);opacity:1}
+.pin button{cursor:pointer}
+.pin button:hover{border-color:var(--p-aqua)}
+.pin :focus-visible{outline:2px solid var(--p-aqua);outline-offset:2px}
+.pin .pin-more{margin-top:10px}
+.pin table{width:100%;border-collapse:collapse;margin-top:12px;background:none}
+.pin th,.pin td{padding:9px 10px 9px 0;border:0;border-bottom:1px solid var(--p-line);text-align:left;vertical-align:top;color:inherit;background:none;font-weight:400}
+.pin thead th{color:var(--p-mute);font-size:13px;vertical-align:bottom}
+.pin .pin-n{text-align:right;font-variant-numeric:tabular-nums}
+.pin th.pin-n:last-child,.pin td.pin-n:last-child{padding-right:0}
+.pin td b,.pin th b{display:block;font-weight:600;overflow-wrap:anywhere}
+.pin .pin-phone{color:var(--p-mute);font-size:14px;font-variant-numeric:tabular-nums;user-select:all}
+.pin .pin-sub th{padding-left:16px;color:var(--p-mute)}
+.pin .pin-pie{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:20px;align-items:center;margin-top:12px}
+.pin .pin-pie svg{display:block;width:100%;height:auto;overflow:visible}
+.pin .pin-slice{stroke:var(--p-card);stroke-width:2;outline:none}
+.pin .pin-slice:hover,.pin .pin-slice:focus-visible{stroke:#fff}
+.pin .pin-pie table{margin-top:0}
+.pin .pin-key{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px}
+.pin .pin-tip{min-height:1.5em;margin-top:8px;text-align:center;font-size:14px}
+@container (max-width:560px){
+  .pin .pin-pie{grid-template-columns:1fr}
+  .pin .pin-pie>div:first-child{max-width:240px;width:100%;margin:0 auto}
+  .pin .pin-stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .pin .pin-stack tr{display:block;padding:10px 0;border-bottom:1px solid var(--p-line)}
+  .pin .pin-stack th,.pin .pin-stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0;text-align:right}
+  .pin .pin-stack tbody th{display:block;text-align:left}
+  .pin .pin-stack td::before{content:attr(data-label);color:var(--p-mute);text-align:left}
+}

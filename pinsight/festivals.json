@@ -1,0 +1,13 @@
+{
+  "note": "Check each new date against a local panchang before relying on it. queue=false means the festival is counted but no message is proposed for it.",
+  "window_days": 5,
+  "queue_lead_days": 7,
+  "festivals": [
+    {"name": "Independence Day", "date": "2026-08-15", "queue": false},
+    {"name": "Ganesh Chaturthi", "date": "2026-09-14", "queue": false},
+    {"name": "Dasara", "date": "2026-10-20", "queue": false},
+    {"name": "Diwali", "date": "2026-11-08", "queue": false},
+    {"name": "New Year", "date": "2026-12-31", "queue": false},
+    {"name": "Sankranti", "date": "2027-01-15", "queue": true}
+  ]
+}
