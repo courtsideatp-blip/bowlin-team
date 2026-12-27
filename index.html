@@ -483,7 +483,7 @@ function staffApp(){
 function header(title,sub,extra){return `<div class="top"><div class="row"><img src="${LOGO}" alt="Bowlin"><div class="who"><b>${title}</b><br>${esc(sub||"")}</div><button class="tx" data-act="txt">A+</button></div>${extra||""}</div>`}
 function staffHome(st,today,ci,lv){
   const n=now(),startM=st.start?hm(st.start):null;
-  let h=greetCard(st)+'<div class="bento">';
+  let h=greetCard(st)+pushCard()+'<div class="bento">';
   if(lv)h+=`<div class="banner b">🌴 You are on approved leave today. Enjoy your day off!</div>`;
   const stat=staffStats(st,14);
   if(ci){
@@ -748,15 +748,16 @@ function adSetup(){
   const parts=adSetupAll().split(/(?=<div class="card"><h3>)/).filter(x=>x.trim());
   const has=(x,w)=>w.some(k=>x.indexOf(k)>=0);
   const secs={links:["Staff links","Dashboard"],staff:["👥 Staff"],schedules:["Closed days"],rules:["Photo rules","Leave rules"]};
-  const names=ROLE==="owner"?[["staff","👥 Staff"],["schedules","🗓️ Closed days"],["counts","📦 Counts"],["rules","📏 Rules"],["links","📲 Links and codes"],["storage","💾 Storage and backups"]]:[["staff","👥 Staff"],["schedules","🗓️ Closed days"],["counts","📦 Counts"],["rules","📏 Rules"],["links","📲 Staff links"]];
+  const names=ROLE==="owner"?[["staff","👥 Staff"],["schedules","🗓️ Closed days"],["counts","📦 Counts"],["rules","📏 Rules"],["links","📲 Links and codes"],["push","🔔 Notifications"],["storage","💾 Storage and backups"]]:[["staff","👥 Staff"],["schedules","🗓️ Closed days"],["counts","📦 Counts"],["rules","📏 Rules"],["links","📲 Staff links"],["push","🔔 Notifications"]];
   if(!names.some(n=>n[0]===SETSEC))SETSEC="staff";
   const chips=`<div class="chips" style="margin-bottom:12px">${names.map(([k,l])=>`<span class="chip ${SETSEC===k?"on":""}" data-act="setSec" data-k="${k}">${l}</span>`).join("")}</div>`;
   let body="";
   if(SETSEC==="storage")body=storageCard();
+  else if(SETSEC==="push")body=pushSetupCard();
   else if(SETSEC==="tasks")body=jobsCard(DRAFT,"tasks",{title:"✅ Live jobs"})+(ROLE==="owner"&&(DRAFT.drafts||[]).length?jobsCard(DRAFT,"drafts",{title:"📝 Drafts (staff cannot see these)",sub:"Publish a draft, then tap Save.",noAdd:true}):"")+historyCard();
   else if(SETSEC==="counts")body=countsCard(DRAFT);
   else body=parts.filter(x=>has(x,secs[SETSEC]||[])).join("");
-  return chips+body+(SETSEC==="links"||SETSEC==="storage"?"":`<button class="aq" style="width:100%;font-size:16px;padding:14px" data-act="saveCfg">💾 Save</button>`);
+  return chips+body+(SETSEC==="links"||SETSEC==="storage"||SETSEC==="push"?"":`<button class="aq" style="width:100%;font-size:16px;padding:14px" data-act="saveCfg">💾 Save</button>`);
 }
 
 function storageCard(){
@@ -826,6 +827,9 @@ function askSpecial(){
 let KTAG=0;
 const ACTS={
   noop(){},
+  async pushOn(){if(!pushOK()){toast("This phone cannot do notifications.",3500);return}const p=await Notification.requestPermission();if(p!=="granted"){toast("Please tap Allow when the phone asks.",4000);render();return}enablePush(false)},
+  async pushToggle(el){try{await api("pushToggle",{on:el.dataset.on==="1"});PUSHST=null;toast(el.dataset.on==="1"?"Notifications are on":"Notifications paused")}catch(e){toast("Could not change. Try again.",3000)}render()},
+  async pushTest(el){try{const r=await api("pushTest",{staffId:el.dataset.id});toast(r&&r.sent?"Test sent. It should appear on their phone now.":"Could not reach that phone.",4000)}catch(e){toast("Could not send the test.",3000)}},
   txt(){TXT=(TXT+1)%3;try{localStorage.setItem("bw_txt",String(TXT))}catch(e){}applyTxt()},
   retake(){const i=$("#fileIn");if(i){i.value="";i.click()}},
   qr(el){
@@ -1127,6 +1131,48 @@ function bdayCard(st){
   if(md&&!S.bdayEdit){const p=md.split("-").map(Number);return `<div class="card"><h3>🎂 My birthday</h3><div class="sub">Saved: <b>${p[1]} ${MON[p[0]-1]}</b>. The team will celebrate with you! <u data-act="bdayEdit" style="cursor:pointer">Change</u></div></div>`}
   return `<div class="card"><h3>🎂 My birthday</h3><div class="sub">Tell us your birthday so we can celebrate with you.</div><div style="display:flex;gap:8px;margin-top:8px"><select id="bdD">${[...Array(31)].map((_,i)=>`<option value="${i+1}">${i+1}</option>`).join("")}</select><select id="bdM">${MON.map((x,i)=>`<option value="${i+1}">${x}</option>`).join("")}</select></div><button class="aq" style="width:100%;margin-top:10px" data-act="saveBday">Save 🎂</button></div>`;
 }
+
+/* ---------- Push notifications (Android, Firebase Cloud Messaging) ---------- */
+const FB_CFG={apiKey:"AIzaSyB3ceh47NOo7MCeTus3arZMe2oGF_E5STE",authDomain:"bowlin-team-hub.firebaseapp.com",projectId:"bowlin-team-hub",storageBucket:"bowlin-team-hub.firebasestorage.app",messagingSenderId:"1052646343298",appId:"1:1052646343298:web:22d8aeacaa8917287fea9b"};
+const FB_VAPID="BA4fl0jrfpWw5vJr7W0TkQ0e6mNAWq1g34hTpX1N64L2Vjj9pAPOBNgnB01YoHBYg9eSxf0EmlWyk6lhFYC75Rk";
+let PUSHST=null,PUSHINIT=0,PUSHBUSY=0;
+const pushOK=()=>("serviceWorker" in navigator)&&("PushManager" in window)&&("Notification" in window);
+async function loadPush(){try{PUSHST=await api("pushStatus");render()}catch(e){}}
+async function enablePush(silent){
+  if(PUSHBUSY)return;PUSHBUSY=1;
+  try{
+    const reg=await navigator.serviceWorker.register("sw-push.js");
+    await navigator.serviceWorker.ready;
+    const [A,M]=await Promise.all([import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),import("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js")]);
+    const tok=await M.getToken(M.getMessaging(A.initializeApp(FB_CFG)),{vapidKey:FB_VAPID,serviceWorkerRegistration:reg});
+    if(!tok)throw new Error("no token");
+    let old="";try{old=localStorage.getItem("bw_push")||""}catch(e){}
+    if(tok!==old||!silent||!(PUSHST&&PUSHST.mine)){await api("pushSub",{token:tok});try{localStorage.setItem("bw_push",tok)}catch(e){}}
+    PUSHST=await api("pushStatus");
+    if(!silent)toast("🔔 Notifications are on");
+  }catch(e){if(!silent)toast("Could not turn on notifications. "+((e&&e.message)||""),5000)}
+  PUSHBUSY=0;render();
+}
+function pushCard(){
+  if(!pushOK())return "";
+  if(!PUSHINIT){PUSHINIT=1;loadPush().then(()=>{if(Notification.permission==="granted")enablePush(true)})}
+  if(Notification.permission==="denied")return `<div class="banner y" style="margin-bottom:12px">🔕 Notifications are blocked on this phone. To get job reminders: tap the lock icon next to the web address → Permissions → Notifications → Allow.</div>`;
+  if(PUSHST&&PUSHST.on===false)return "";
+  if(PUSHST&&PUSHST.mine>0&&Notification.permission==="granted")return `<div class="sub" style="margin:0 0 10px">🔔 Job reminders are on for this phone.</div>`;
+  if(!PUSHST)return "";
+  return `<div class="card" style="margin-bottom:12px;border:2px solid var(--ok)"><h3>🔔 Get job reminders</h3><div class="sub">Turn this on and your phone will buzz 10 minutes before each job, and when a new job is given to you. You do not need to keep opening the app. · ఉద్యోగ రిమైండర్లు</div><button class="aq" style="width:100%;margin-top:10px;padding:14px;font-size:16px" data-act="pushOn">${PUSHBUSY?"Please wait…":"🔔 Turn on notifications"}</button></div>`;
+}
+function pushSetupCard(){
+  if(!PUSHST||Date.now()-(PUSHST._t||0)>20000){if(!PUSHBUSY){PUSHBUSY=1;api("pushStatus").then(r=>{r._t=Date.now();PUSHST=r}).catch(()=>{}).then(()=>{PUSHBUSY=0;render()})}}
+  const st=PUSHST||{on:true,subs:{}},subs=st.subs||{};
+  const people=(S.cfg.staff||[]).filter(x=>x.active!==false);
+  const n=people.filter(x=>subs[x.id]).length;
+  return `<div class="card"><h3>🔔 Job notifications</h3><div class="sub">Staff get a phone notification 10 minutes before each job and when you give them a new job. Each person turns it on once from the Home screen of their own link (Android).</div>
+   <div class="banner ${st.on?"g":"y"}" style="margin-top:10px">${st.on?"✅ Notifications are ON":"⏸ Notifications are PAUSED. Nobody gets any."}</div>
+   <button class="aq" style="width:100%;margin-top:10px;padding:12px" data-act="pushToggle" data-on="${st.on?0:1}">${st.on?"Pause all notifications":"Turn notifications back on"}</button></div>
+   <div class="card"><h3>📱 Who has it set up (${n} of ${people.length})</h3><div class="list">${people.map(x=>`<div><div class="grow"><b>${esc(x.name)}</b></div>${subs[x.id]?`<span class="sub">✅ on</span> <button class="aq" style="padding:6px 10px;font-size:13px" data-act="pushTest" data-id="${esc(x.id)}">Test</button>`:`<span class="sub">— not yet</span>`}</div>`).join("")}</div></div>`;
+}
+
 function mgrAttendCard(){
   if(ROLE==="manager"&&!MGRSELF)return `<div class="card" style="margin-bottom:12px"><h3>Your attendance</h3><div class="sub">To mark your own attendance, open your personal staff link (the one sent to you on WhatsApp) once on this phone. After that this card shows the Mark attendance button here.</div></div>`;
   if(!MGRSELF||!MYSTAFF)return "";
