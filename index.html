@@ -571,7 +571,7 @@ function adminApp(){
   const subHtml=cur[2].length>1?`<div class="chips" style="margin-bottom:12px">${cur[2].map(([k,l])=>`<span class="chip ${TAB===k?"on":""}" data-act="tab" data-t="${k}">${l}${k==="leave"&&pend?` · ${pend}`:""}</span>`).join("")}</div>`:"";
   const t={jobs:adJobs,videos:adVideos,board:adBoard,today:adToday,clean:adClean,team:adTeam,leave:adLeave,photos:adPhotos,kudos:adKudos,well:adWell,setup:adSetup}[TAB];
   const sw=ERR?`<div class="sub" style="text-align:center;margin-top:6px">${esc(ERR)}</div>`:"";
-  return `${header(ROLE==="owner"?"Owner view":"Manager view",fmtT(now())+" · "+dLabel(dayOf(now())),tabHtml)}<main>${subHtml}${TAB==="today"?mgrAttendCard()+bookingsCard()+reviewCard()+bdayAdminCard():""}${TAB==="videos"?feedCard():""}${t()}${sw}</main>`;
+  return `${header(ROLE==="owner"?"Owner view":"Manager view",fmtT(now())+" · "+dLabel(dayOf(now())),tabHtml)}<main>${subHtml}${TAB==="today"?mgrAttendCard()+noPhoneCard()+bookingsCard()+reviewCard()+bdayAdminCard():""}${TAB==="videos"?feedCard():""}${t()}${sw}</main>`;
 }
 function historyCard(){const h=((DRAFT||S.cfg).history||[]).slice().reverse().slice(0,15);return `<div class="card"><h3>🕘 Change history</h3>${h.length?`<div class="list">${h.map(x=>`<div><div class="grow"><b>${esc(x.text)}</b><div class="sub">${dLabel(dayOf(x.ts))} ${fmtT(x.ts)} · ${esc(x.by==="owner"?"Owner":"Manager")}</div></div></div>`).join("")}</div>`:`<div class="sub">No changes recorded yet. Every save is listed here.</div>`}</div>`}
 function adJobs(){
@@ -829,6 +829,7 @@ const ACTS={
   noop(){},
   async pushOn(){if(!pushOK()){toast("This phone cannot do notifications.",3500);return}const p=await Notification.requestPermission();if(p!=="granted"){toast("Please tap Allow when the phone asks.",4000);render();return}enablePush(false)},
   async pushToggle(el){try{await api("pushToggle",{on:el.dataset.on==="1"});PUSHST=null;toast(el.dataset.on==="1"?"Notifications are on":"Notifications paused")}catch(e){toast("Could not change. Try again.",3000)}render()},
+  async markFor(el){try{const r=await api("punchFor",{staffId:el.dataset.id});toast(r.ok?"Marked ✔":(r.error||"Could not mark"),3000);sync()}catch(e){toast("Could not mark. Try again.")}},
   async pushTest(el){try{const r=await api("pushTest",{staffId:el.dataset.id});toast(r&&r.sent?"Test sent. It should appear on their phone now.":"Could not reach that phone.",4000)}catch(e){toast("Could not send the test.",3000)}},
   txt(){TXT=(TXT+1)%3;try{localStorage.setItem("bw_txt",String(TXT))}catch(e){}applyTxt()},
   retake(){const i=$("#fileIn");if(i){i.value="";i.click()}},
@@ -1173,6 +1174,11 @@ function pushSetupCard(){
    <div class="card"><h3>📱 Who has it set up (${n} of ${people.length})</h3><div class="list">${people.map(x=>`<div><div class="grow"><b>${esc(x.name)}</b></div>${subs[x.id]?`<span class="sub">✅ on</span> <button class="aq" style="padding:6px 10px;font-size:13px" data-act="pushTest" data-id="${esc(x.id)}">Test</button>`:`<span class="sub">— not yet</span>`}</div>`).join("")}</div></div>`;
 }
 
+function noPhoneCard(){
+  const L=activeStaff().filter(x=>x.noPhone);if(!L.length)return "";
+  const today=dayOf(now());
+  return `<div class="card" style="margin-bottom:12px"><h3>👥 Staff without a phone</h3><div class="sub">Tap when the person has arrived. This is their real attendance.</div><div class="list" style="margin-top:8px">${L.map(x=>{const ci=(S.checkins||[]).find(c=>c.staffId===x.id&&c.day===today);const late=ci&&(ci.lateMin||0)>S.cfg.rules.graceMin;return `<div><div class="grow"><b>${esc(x.name)}</b><div class="sub">${x.start?"Starts "+t12(x.start):""}${ci?" · marked "+fmtT(ci.ts)+(late?" ("+ci.lateMin+" min late)":" on time ✔"):""}</div></div>${ci?`<span class="sub">✅ Here</span>`:`<button class="aq" style="padding:10px 14px;font-size:15px" data-act="markFor" data-id="${esc(x.id)}">✔ Mark here</button>`}</div>`}).join("")}</div></div>`;
+}
 function mgrAttendCard(){
   if(ROLE==="manager"&&!MGRSELF)return `<div class="card" style="margin-bottom:12px"><h3>Your attendance</h3><div class="sub">To mark your own attendance, open your personal staff link (the one sent to you on WhatsApp) once on this phone. After that this card shows the Mark attendance button here.</div></div>`;
   if(!MGRSELF||!MYSTAFF)return "";
