@@ -1107,12 +1107,14 @@ function adMsg(){
     ${an.map(i=>`<div class="an"><b>${esc(msgNames([i])[0])}:</b> ${esc(m.ans[i])}</div>`).join("")}
     <button class="gh sm" style="margin-top:8px" data-act="msgBack" data-id="${esc(m.id)}">Take back</button></div>`}).join(""):`<div class="sub">Nothing sent yet.</div>`}</div>`;
 }
+/* a web address in a message can be tapped */
+const msgBody=t=>esc(t).replace(/https:\/\/[^\s<]+/g,u=>{const e=(u.match(/[.,;:!?)]+$/)||[""])[0],v=u.slice(0,u.length-e.length);return `<a href="${v}" target="_blank" rel="noopener" style="color:#007a70;font-weight:600">${v}</a>${e}`});
 const msgFrom=m=>m.by==="owner"?"From the owner":"From "+esc(m.byName||"the manager");
-function msgIn(){return (S.msgMine||[]).filter(m=>!m.read).sort((a,b)=>a.ts-b.ts).map(m=>`<div class="mi" role="region" aria-label="Message for you"><h3>💬 Message for you</h3><div class="sub">${msgFrom(m)} · ${dayOf(m.ts)===dayOf(now())?"":dLabel(dayOf(m.ts))+", "}${fmtT(m.ts)}</div><div class="mt">${esc(m.text)}</div>
+function msgIn(){return (S.msgMine||[]).filter(m=>!m.read).sort((a,b)=>a.ts-b.ts).map(m=>`<div class="mi" role="region" aria-label="Message for you"><h3>💬 Message for you</h3><div class="sub">${msgFrom(m)} · ${dayOf(m.ts)===dayOf(now())?"":dLabel(dayOf(m.ts))+", "}${fmtT(m.ts)}</div><div class="mt">${msgBody(m.text)}</div>
   <label class="f" for="ma_${esc(m.id)}">Answer, only if you want</label><input type="text" id="ma_${esc(m.id)}" data-msgans="${esc(m.id)}" maxlength="300" value="${esc(MSG.ans[m.id]||"")}">
   <button class="aq" style="width:100%;margin-top:10px;font-size:16px;padding:14px" data-act="msgRead" data-id="${esc(m.id)}">I have read it ✔ · చదివాను</button></div>`).join("")}
 function msgOld(){const L=(S.msgMine||[]).filter(m=>m.read).sort((a,b)=>b.ts-a.ts).slice(0,10);if(!L.length)return "";
-  return `<div class="card"><h3>💬 My messages</h3>${L.map(m=>`<div class="ms"><div class="te">${msgFrom(m)} · ${dLabel(dayOf(m.ts))}, ${fmtT(m.ts)}</div><div class="mt ${MSG.open[m.id]?"":"cut"}" style="cursor:pointer" data-act="msgOpen" data-id="${esc(m.id)}">${esc(m.text)}</div>${m.ans?`<div class="an"><b>You:</b> ${esc(m.ans)}</div>`:""}</div>`).join("")}</div>`}
+  return `<div class="card"><h3>💬 My messages</h3>${L.map(m=>`<div class="ms"><div class="te">${msgFrom(m)} · ${dLabel(dayOf(m.ts))}, ${fmtT(m.ts)}</div><div class="mt ${MSG.open[m.id]?"":"cut"}" style="cursor:pointer" data-act="msgOpen" data-id="${esc(m.id)}">${msgBody(m.text)}</div>${m.ans?`<div class="an"><b>You:</b> ${esc(m.ans)}</div>`:""}</div>`).join("")}</div>`}
 Object.assign(ACTS,{
   msgTo(el){const i=el.dataset.id,k=MSG.to.indexOf(i);if(k<0)MSG.to.push(i);else MSG.to.splice(k,1);msgPaint()},
   msgQuick(el){const c=inCharge(),all=msgPeople().map(x=>x.id);MSG.to=el.dataset.q==="all"?(MSG.to.length===all.length?[]:all):(c?(MSG.to.length===1&&MSG.to[0]===c.id?[]:[c.id]):[]);msgPaint()},
