@@ -134,6 +134,19 @@ body.hc .sub{color:#2b2f33}body.hc .card{border:1.5px solid #b9c4c4}body.hc labe
 .bento>.card{border-radius:22px}
 .card.dk{background:var(--char);color:#fff}.dk h3{color:#fff}.dk .sub{color:#c9d3d3}.dk .list>div{border-color:#444}
 .bento>.big{border-radius:26px;background:var(--aqua);color:var(--char);padding:26px 12px}
+
+/* messages to staff */
+.mg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px}
+@media(min-width:640px){.mg{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.mg button{position:relative;min-height:46px;padding:6px 4px;background:#fff;color:var(--ink);border:2px solid #b9c4c4;font:600 13px Poppins;overflow:hidden;text-overflow:ellipsis}
+.mg button.on{background:var(--aqua);border-color:var(--teal);color:#102}
+.mq{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.mq button{background:#e8eeee;color:var(--ink);min-height:44px;padding:8px 14px}.mq button.on{background:var(--char);color:var(--aqua)}
+.mt{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+.mt.cut{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ms{padding:12px 0;border-top:1px solid var(--line)}.ms:first-of-type{border-top:0}
+.mi{background:#fff;border:3px solid var(--teal)!important;border-radius:20px;padding:16px;margin-bottom:28px}
+.mi h3{font-size:18px;margin:0}.mi .mt{font-size:16px;margin:10px 0 14px}
+.an{background:#e6fbf9;border-radius:10px;padding:8px 11px;margin-top:8px;font-size:13.5px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -211,7 +224,7 @@ async function sync(){
   try{
     const r=await api("sync",{days:DAYS});
     SKEW=r.now-Date.now();CLOCK_BAD=Math.abs(SKEW)>120000;
-    S.cfg=mergeCfg(r.cfg);ROLE=r.role;ERR="";S.posts=r.posts||[];S.board=r.board||[];S.feed=r.feed||[];S.reviews=r.reviews||[];S.bookings=r.bookings;S.bookingsErr=r.bookingsErr||"";S.stars=r.stars||[];S.myPoints=r.myPoints||0;S.myBday=r.myBday||"";S.bdayToday=r.bdayToday||[];S.birthdays=r.birthdays||[];
+    S.cfg=mergeCfg(r.cfg);ROLE=r.role;ERR="";S.posts=r.posts||[];S.msgOut=r.role==="staff"?[]:(r.msgs||[]);S.msgMine=(r.role==="staff"?r.msgs:r.my&&r.my.msgs)||[];S.board=r.board||[];S.feed=r.feed||[];S.reviews=r.reviews||[];S.bookings=r.bookings;S.bookingsErr=r.bookingsErr||"";S.stars=r.stars||[];S.myPoints=r.myPoints||0;S.myBday=r.myBday||"";S.bdayToday=r.bdayToday||[];S.birthdays=r.birthdays||[];
     LASTR=r;applySync(r);
   }catch(e){
     const m=String(e&&e.message||e);
@@ -483,7 +496,7 @@ function staffApp(){
 function header(title,sub,extra){return `<div class="top"><div class="row"><img src="${LOGO}" alt="Bowlin"><div class="who"><b>${title}</b><br>${esc(sub||"")}</div><button class="tx" data-act="txt">A+</button></div>${extra||""}</div>`}
 function staffHome(st,today,ci,lv){
   const n=now(),startM=st.start?hm(st.start):null;
-  let h=greetCard(st)+pushCard()+'<div class="bento">';
+  let h=msgIn()+greetCard(st)+pushCard()+'<div class="bento">';
   if(lv)h+=`<div class="banner b">🌴 You are on approved leave today. Enjoy your day off!</div>`;
   const stat=staffStats(st,14);
   if(ci){
@@ -495,7 +508,7 @@ function staffHome(st,today,ci,lv){
   }
   const closedToday=isClosedS(st,today);
   if(closedToday&&!ci)h=`<div class="banner b">🍽️ The restaurant is closed on Mondays — it is your weekly off. Enjoy! 🌴</div>`+h.replace(/<div class="card"><h3>Good day![\s\S]*?<div style="height:12px"><\/div>/,"");
-  h+=noticeCards()+bookingsCard();
+  h+=noticeCards()+msgOld()+bookingsCard();
   const tasks=closedToday?[]:tasksFor(st,today);
   if(tasks.length){
     h+=`<div class="card"><h3>Today's jobs · ఈ రోజు పనులు</h3><div class="sub">Tap a time when it opens. Do the job, then tap Done (some jobs ask for one photo).</div>`;
@@ -557,9 +570,9 @@ function staffKudos(st){
 }
 
 /* ---------- views: admin (owner & manager) ---------- */
-const ADMIN_TABS_M=[["today","Today"],["jobs","Jobs"],["videos","Videos"],["board","Notice board"],["clean","Cleanliness"],["team","Team"],["leave","Leave"],["photos","Photos"],["kudos","Thanks"],["setup","Setup"]];
+const ADMIN_TABS_M=[["today","Today"],["msg","Message staff"],["jobs","Jobs"],["videos","Videos"],["board","Notice board"],["clean","Cleanliness"],["team","Team"],["leave","Leave"],["photos","Photos"],["kudos","Thanks"],["setup","Setup"]];
 const ADMIN_TABS_O=[...ADMIN_TABS_M,["well","Wellbeing"]];
-const ADMIN_GROUPS=[["g_today","🏠 Today",[["today","Today"]]],["g_work","✅ Work",[["jobs","Jobs"],["clean","Cleanliness"],["photos","Photos"]]],["g_team","👥 Team",[["team","People"],["leave","Leave"],["kudos","Thanks"],["well","Wellbeing"]]],["g_posts","📢 Posts",[["board","Notice board"],["videos","Videos and photos"]]],["g_setup","⚙️ Setup",[["setup","Settings"]]]];
+const ADMIN_GROUPS=[["g_today","🏠 Today",[["today","Today"]]],["g_msg","💬 Message staff",[["msg","Message staff"]]],["g_work","✅ Work",[["jobs","Jobs"],["clean","Cleanliness"],["photos","Photos"]]],["g_team","👥 Team",[["team","People"],["leave","Leave"],["kudos","Thanks"],["well","Wellbeing"]]],["g_posts","📢 Posts",[["board","Notice board"],["videos","Videos and photos"]]],["g_setup","⚙️ Setup",[["setup","Settings"]]]];
 const GROUP_LAST={};
 function adminGroups(){const ok=new Set((ROLE==="owner"?ADMIN_TABS_O:ADMIN_TABS_M).map(t=>t[0]));return ADMIN_GROUPS.map(([g,l,subs])=>[g,l,subs.filter(x=>ok.has(x[0]))]).filter(x=>x[2].length)}
 function adminApp(){
@@ -569,9 +582,9 @@ function adminApp(){
   const groups=adminGroups(),cur=groups.find(g=>g[2].some(x=>x[0]===TAB))||groups[0];GROUP_LAST[cur[0]]=TAB;
   const tabHtml=`<div class="tabs">${groups.map(([g,l,subs])=>`<button class="tab ${cur[0]===g?"on":""}" data-act="grp" data-g="${g}">${l}${g==="g_team"&&pend?` · ${pend}`:""}</button>`).join("")}${MGRSELF?`<button class="tab" data-act="meView">🙋 My day</button>`:""}</div>`;
   const subHtml=cur[2].length>1?`<div class="chips" style="margin-bottom:12px">${cur[2].map(([k,l])=>`<span class="chip ${TAB===k?"on":""}" data-act="tab" data-t="${k}">${l}${k==="leave"&&pend?` · ${pend}`:""}</span>`).join("")}</div>`:"";
-  const t={jobs:adJobs,videos:adVideos,board:adBoard,today:adToday,clean:adClean,team:adTeam,leave:adLeave,photos:adPhotos,kudos:adKudos,well:adWell,setup:adSetup}[TAB];
+  const t={msg:adMsg,jobs:adJobs,videos:adVideos,board:adBoard,today:adToday,clean:adClean,team:adTeam,leave:adLeave,photos:adPhotos,kudos:adKudos,well:adWell,setup:adSetup}[TAB];
   const sw=ERR?`<div class="sub" style="text-align:center;margin-top:6px">${esc(ERR)}</div>`:"";
-  return `${header(ROLE==="owner"?"Owner view":"Manager view",fmtT(now())+" · "+dLabel(dayOf(now())),tabHtml)}<main>${subHtml}${TAB==="today"?mgrAttendCard()+noPhoneCard()+bookingsCard()+reviewCard()+bdayAdminCard():""}${TAB==="videos"?feedCard():""}${t()}${sw}</main>`;
+  return `${header(ROLE==="owner"?"Owner view":"Manager view",fmtT(now())+" · "+dLabel(dayOf(now())),tabHtml)}<main>${subHtml}${TAB==="today"?msgIn()+mgrAttendCard()+noPhoneCard()+bookingsCard()+reviewCard()+bdayAdminCard():""}${TAB==="videos"?feedCard():""}${t()}${sw}</main>`;
 }
 function historyCard(){const h=((DRAFT||S.cfg).history||[]).slice().reverse().slice(0,15);return `<div class="card"><h3>🕘 Change history</h3>${h.length?`<div class="list">${h.map(x=>`<div><div class="grow"><b>${esc(x.text)}</b><div class="sub">${dLabel(dayOf(x.ts))} ${fmtT(x.ts)} · ${esc(x.by==="owner"?"Owner":"Manager")}</div></div></div>`).join("")}</div>`:`<div class="sub">No changes recorded yet. Every save is listed here.</div>`}</div>`}
 function adJobs(){
@@ -1056,11 +1069,71 @@ document.addEventListener("change",async e=>{
   else if(el.id==="probFile"&&el.files&&el.files[0]){try{PROBIMG=await smallJpeg(el.files[0],1280);const o=$("#probOut");if(o)o.innerHTML=`<div class="banner g" style="margin-top:10px">Photo added ✔</div>`}catch(x){PROBIMG=null}}
 });
 
+/* ---------- messages: the owner or the manager writes to chosen people. It stays on top of their link until they tap "I have read it" ---------- */
+const MSG={to:[],text:"",ans:{},open:{}};
+const msgPeople=()=>activeStaff().filter(x=>!x.noPhone&&!(MYSTAFF&&ROLE==="manager"&&x.id===MYSTAFF.id)).sort((a,b)=>(b.role==="mgmt")-(a.role==="mgmt")||(b.mgr?1:0)-(a.mgr?1:0)||a.name.localeCompare(b.name));
+/* in charge now: somebody of the management team who has marked attendance today, the manager first */
+function inCharge(){const t=dayOf(now()),m=msgPeople().filter(x=>x.role==="mgmt"),here=m.filter(x=>S.checkins.some(c=>c.staffId===x.id&&c.day===t));return here[0]||m[0]||null}
+const andList=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+const msgNames=ids=>ids.map(i=>(staffBy(i)||{}).name||"somebody who left");
+function msgSendText(){const n=MSG.to.length;return !n?"Choose a person first":n<4?"Send to "+andList(msgNames(MSG.to)):"Send to "+n+" people"}
+function msgHint(){
+  if(!MSG.to.length)return "";
+  const sub=(PUSHST&&PUSHST.subs)||{},off=MSG.to.filter(i=>!sub[i]);
+  if(!PUSHST)return "";
+  if(PUSHST.on===false)return "Notifications are paused. They see it when they open their link.";
+  if(!off.length)return MSG.to.length===1?msgNames(MSG.to)[0]+"'s phone will buzz.":"Their phones will buzz.";
+  return "No notifications yet on the phone of "+andList(msgNames(off).slice(0,4).concat(off.length>4?[(off.length-4)+" more"]:[]))+". They see it when they open their link.";
+}
+function msgPaint(){document.querySelectorAll("[data-act=msgTo]").forEach(b=>{const on=MSG.to.includes(b.dataset.id);b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
+  const c=inCharge(),all=msgPeople().map(x=>x.id),q=document.querySelectorAll("[data-act=msgQuick]");q.forEach(b=>b.classList.toggle("on",b.dataset.q==="all"?MSG.to.length===all.length:!!c&&MSG.to.length===1&&MSG.to[0]===c.id));
+  const s=$("#msgSend");if(s){s.textContent=msgSendText();s.disabled=!MSG.to.length||!MSG.text.trim()}const h=$("#msgHint");if(h)h.textContent=msgHint()}
+function adMsg(){
+  if(!PUSHST||Date.now()-(PUSHST._t||0)>60000){if(!PUSHBUSY){PUSHBUSY=1;api("pushStatus").then(r=>{r._t=Date.now();PUSHST=r}).catch(()=>{}).then(()=>{PUSHBUSY=0;msgPaint()})}}
+  const P=msgPeople();MSG.to=MSG.to.filter(i=>P.some(x=>x.id===i));
+  const c=inCharge(),L=(S.msgOut||[]).slice().sort((a,b)=>b.ts-a.ts).slice(0,30);
+  setTimeout(msgPaint,0);
+  return `<div class="card"><h3>💬 Send a message</h3><div class="sub">Tap one name or more. The message goes to their staff link.</div>
+  <div class="mg">${P.map(x=>`<button data-act="msgTo" data-id="${esc(x.id)}"${x.name.length>10?' style="font-size:11.5px"':""}>${esc(x.name)}</button>`).join("")}</div>
+  <div class="mq">${c&&ROLE==="owner"?`<button data-act="msgQuick" data-q="charge">In charge now: ${esc(c.name)}</button>`:""}<button data-act="msgQuick" data-q="all">Everybody</button></div>
+  <label class="f" for="msgText">Message</label><textarea id="msgText" rows="7" maxlength="2000" placeholder="Write or paste anything">${esc(MSG.text)}</textarea>
+  <div class="sub" id="msgHint" role="status" style="margin-top:6px;min-height:19px"></div>
+  <button class="aq" id="msgSend" style="width:100%;margin-top:8px;font-size:16px;padding:14px" data-act="msgSend" disabled>${esc(msgSendText())}</button></div>
+  <div class="card"><h3>Sent</h3>${L.length?L.map(m=>{const rd=m.read||{},n=m.to.filter(i=>rd[i]).length,no=m.to.filter(i=>!rd[i]),one=m.to.length===1,an=Object.keys(m.ans||{});
+    return `<div class="ms"><div style="display:flex;gap:8px;align-items:center"><b class="grow">To ${esc(m.to.length>3?m.to.length+" people":andList(msgNames(m.to)))}</b>${pill(one?(n?"Read "+fmtT(rd[m.to[0]]):"Not read yet"):n+" of "+m.to.length+" read",n===m.to.length?"ok":"late")}</div>
+    <div class="te">${dLabel(dayOf(m.ts))}, ${fmtT(m.ts)}${m.by&&m.by!=="owner"?" · from "+esc(m.byName||""):""}</div>
+    <div class="mt ${MSG.open[m.id]?"":"cut"}" style="margin-top:4px;cursor:pointer" data-act="msgOpen" data-id="${esc(m.id)}">${esc(m.text)}</div>
+    ${!one&&no.length&&n?`<div class="sub" style="margin-top:4px">Not read yet: ${esc(andList(msgNames(no)))}</div>`:""}
+    ${an.map(i=>`<div class="an"><b>${esc(msgNames([i])[0])}:</b> ${esc(m.ans[i])}</div>`).join("")}
+    <button class="gh sm" style="margin-top:8px" data-act="msgBack" data-id="${esc(m.id)}">Take back</button></div>`}).join(""):`<div class="sub">Nothing sent yet.</div>`}</div>`;
+}
+const msgFrom=m=>m.by==="owner"?"From the owner":"From "+esc(m.byName||"the manager");
+function msgIn(){return (S.msgMine||[]).filter(m=>!m.read).sort((a,b)=>a.ts-b.ts).map(m=>`<div class="mi" role="region" aria-label="Message for you"><h3>💬 Message for you</h3><div class="sub">${msgFrom(m)} · ${dayOf(m.ts)===dayOf(now())?"":dLabel(dayOf(m.ts))+", "}${fmtT(m.ts)}</div><div class="mt">${esc(m.text)}</div>
+  <label class="f" for="ma_${esc(m.id)}">Answer, only if you want</label><input type="text" id="ma_${esc(m.id)}" data-msgans="${esc(m.id)}" maxlength="300" value="${esc(MSG.ans[m.id]||"")}">
+  <button class="aq" style="width:100%;margin-top:10px;font-size:16px;padding:14px" data-act="msgRead" data-id="${esc(m.id)}">I have read it ✔ · చదివాను</button></div>`).join("")}
+function msgOld(){const L=(S.msgMine||[]).filter(m=>m.read).sort((a,b)=>b.ts-a.ts).slice(0,10);if(!L.length)return "";
+  return `<div class="card"><h3>💬 My messages</h3>${L.map(m=>`<div class="ms"><div class="te">${msgFrom(m)} · ${dLabel(dayOf(m.ts))}, ${fmtT(m.ts)}</div><div class="mt ${MSG.open[m.id]?"":"cut"}" style="cursor:pointer" data-act="msgOpen" data-id="${esc(m.id)}">${esc(m.text)}</div>${m.ans?`<div class="an"><b>You:</b> ${esc(m.ans)}</div>`:""}</div>`).join("")}</div>`}
+Object.assign(ACTS,{
+  msgTo(el){const i=el.dataset.id,k=MSG.to.indexOf(i);if(k<0)MSG.to.push(i);else MSG.to.splice(k,1);msgPaint()},
+  msgQuick(el){const c=inCharge(),all=msgPeople().map(x=>x.id);MSG.to=el.dataset.q==="all"?(MSG.to.length===all.length?[]:all):(c?(MSG.to.length===1&&MSG.to[0]===c.id?[]:[c.id]):[]);msgPaint()},
+  msgOpen(el){MSG.open[el.dataset.id]=!MSG.open[el.dataset.id];el.classList.toggle("cut")},
+  async msgSend(el){const text=MSG.text.trim(),to=MSG.to.slice();if(!text||!to.length||el.disabled)return;el.disabled=true;el.textContent="Sending…";
+    try{const r=await api("msg",{to,text});if(!r.ok){toast(r.error||"Could not send",4000);msgPaint();return}
+      MSG.text="";MSG.to=[];const t=$("#msgText");if(t){t.value="";t.blur()}(S.msgOut||(S.msgOut=[])).push(r.msg);toast(r.buzz?"Sent ✔ "+(to.length===1?"The phone buzzed.":r.buzz+" of "+to.length+" phones buzzed."):"Sent ✔ They see it when they open their link.",3500);render()}
+    catch(e){toast("No internet. It was not sent.",3500);msgPaint()}},
+  msgBack(el){openSheet(`<h3>Take this message back?</h3><div class="sub" style="margin-top:6px">It goes away from their link. A notification that is already on the phone stays there.</div><button class="rd" style="width:100%;margin-top:14px;padding:14px" data-act="msgDel" data-id="${esc(el.dataset.id)}">Take back</button><button class="gh" style="width:100%;margin-top:8px" data-act="closeSheet">Keep it</button>`)},
+  async msgDel(el){el.disabled=true;try{const r=await api("msgDel",{id:el.dataset.id});if(!r.ok){toast(r.error);el.disabled=false;return}S.msgOut=S.msgOut.filter(m=>m.id!==el.dataset.id);closeSheet();toast("Taken back ✔");render()}catch(e){toast("No internet. Try again.");el.disabled=false}},
+  async msgRead(el){const id=el.dataset.id,ans=(MSG.ans[id]||"").trim();el.disabled=true;el.textContent="Saving…";
+    try{const r=await api("msgRead",{id,ans});if(!r.ok)throw 0;const m=S.msgMine.find(x=>x.id===id);if(m){m.read=r.ts||now();m.ans=ans}delete MSG.ans[id];const a=document.activeElement;if(a&&a.blur)a.blur();toast(ans?"Answer sent ✔":"Thank you ✔");render()}
+    catch(e){toast("No internet. Please tap again.",3500);el.disabled=false;el.textContent="I have read it ✔ · చదివాను"}}
+});
+document.addEventListener("input",e=>{const t=e.target;if(t.id==="msgText"){MSG.text=t.value;msgPaint()}else if(t.dataset&&t.dataset.msgans)MSG.ans[t.dataset.msgans]=t.value});
+
 /* ---------- render / boot ---------- */
 let rq=0;
 function render(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;draw()})}
 function draw(){
-  const ae=document.activeElement;if(ae&&["INPUT","TEXTAREA","SELECT"].includes(ae.tagName)&&$("#app").contains(ae)&&(TAB==="setup"||TAB==="jobs"||ROLE==="login"))return;
+  const ae=document.activeElement;if(ae&&["INPUT","TEXTAREA","SELECT"].includes(ae.tagName)&&$("#app").contains(ae)&&(TAB==="setup"||TAB==="jobs"||TAB==="msg"||ROLE==="login"))return;
   const sy=window.scrollY;const oldTabs=document.querySelector(".tabs"),tsl=oldTabs?oldTabs.scrollLeft:0;let html="";
   if(ROLE==="boot")html=`<div style="padding:40px;text-align:center;color:#888">Loading…</div>`;
   else if(ROLE==="nolink")html=`${header("Bowlin Team Hub","")}<main><div class="banner y">Please open your <b>personal link</b> that the owner sent you on WhatsApp. If you can't find it, ask the owner.</div></main>`;
@@ -1221,7 +1294,7 @@ function feedCard(){
   return `<div class="card fd"><h3>🔥 Team feed</h3><div class="sub">Photos and videos from the team. Tap the heart on the good ones, so we all learn what works.</div>${L.length?L.map(f=>feedItem(f,me)).join(""):`<div class="sub" style="margin-top:8px">Nothing yet. Post the first one!</div>`}</div>`;
 }
 
-const HI={"శుభోదయం":"सुप्रभात","శుభ మధ్యాహ్నం":"शुभ दोपहर","శుభ సాయంత్రం":"शुभ संध्या","అంతా బాగుందా":"सब ठीक है","మళ్లీ తీయండి":"फिर से लें","ఈ రోజు ఎలా ఉన్నారు":"आज आप कैसे हैं","బోర్డు కోడ్":"बोर्ड कोड","ఫోటో తీయండి":"फोटो लें","ముఖం, పిన్ రెండూ కనిపించాలి":"चेहरा और पिन दोनों दिखने चाहिए","పని అయ్యాక, మొత్తం ప్రాంతం కనిపించేలా ఫోటో":"काम पूरा होने पर पूरा एरिया दिखे ऐसी फोटो","పంపండి":"भेजें","టీమ్":"टीम","సెలవు":"छुट्टी","ప్రశంస":"तारीफ़","ధన్యవాదాలు":"धन्यवाद","హాజరు వేయండి":"हाज़िरी लगाएँ","ఫోటో చెక్":"फोटो चेक","హాజరు":"हाज़िरी","నోటీసులు":"सूचनाएँ","లెక్కలు":"गिनती","సమస్య చెప్పండి":"समस्या बताएँ","వీడియో పంపండి, పాయింట్లు సంపాదించండి":"वीडियो भेजें, पॉइंट कमाएँ","వీడియో రికార్డ్ చేయండి":"वीडियो रिकॉर्ड करें","గ్యాలరీ నుండి ఎంచుకోండి":"गैलरी से चुनें"};
+const HI={"చదివాను":"पढ़ लिया","శుభోదయం":"सुप्रभात","శుభ మధ్యాహ్నం":"शुभ दोपहर","శుభ సాయంత్రం":"शुभ संध्या","అంతా బాగుందా":"सब ठीक है","మళ్లీ తీయండి":"फिर से लें","ఈ రోజు ఎలా ఉన్నారు":"आज आप कैसे हैं","బోర్డు కోడ్":"बोर्ड कोड","ఫోటో తీయండి":"फोटो लें","ముఖం, పిన్ రెండూ కనిపించాలి":"चेहरा और पिन दोनों दिखने चाहिए","పని అయ్యాక, మొత్తం ప్రాంతం కనిపించేలా ఫోటో":"काम पूरा होने पर पूरा एरिया दिखे ऐसी फोटो","పంపండి":"भेजें","టీమ్":"टीम","సెలవు":"छुट्टी","ప్రశంస":"तारीफ़","ధన్యవాదాలు":"धन्यवाद","హాజరు వేయండి":"हाज़िरी लगाएँ","ఫోటో చెక్":"फोटो चेक","హాజరు":"हाज़िरी","నోటీసులు":"सूचनाएँ","లెక్కలు":"गिनती","సమస్య చెప్పండి":"समस्या बताएँ","వీడియో పంపండి, పాయింట్లు సంపాదించండి":"वीडियो भेजें, पॉइंट कमाएँ","వీడియో రికార్డ్ చేయండి":"वीडियो रिकॉर्ड करें","గ్యాలరీ నుండి ఎంచుకోండి":"गैलरी से चुनें"};
 const HIK=Object.keys(HI).sort((a,b)=>b.length-a.length);
 let HT=0;
 function hiApply(){
