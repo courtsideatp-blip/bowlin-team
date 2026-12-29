@@ -191,7 +191,7 @@ const DEFAULT_CFG={
   staff:[],
   tasks:[
     {id:"washroom",name:"Washrooms",icon:"🚻",roles:["house"],times:["11:00","14:00","16:00","18:00","20:00","22:30"],items:["Floor dry, no water","Soap and tissue filled","Dustbin emptied","No bad smell"]},
-    {id:"kitchen",name:"Kitchen",icon:"🍳",roles:["kitchen"],times:["11:00","16:00","22:45"],items:["Counters and stove wiped","Floor clean and dry","Bins covered","Only veg items stored"]},
+    {id:"kitchen",name:"Kitchen",icon:"🍳",roles:["kitchen"],times:["11:00","16:00","22:45"],items:["Counters and stove wiped","Floor clean and dry","Bins covered","Food stored properly and labelled"]},
     {id:"bakeside",name:"Bakeside counter",icon:"🧁",roles:["baker"],times:["11:00","17:00","22:45"],items:["Display clean, prices labelled","Old items checked","UPI and review QR at counter"]},
     {id:"cafe",name:"Café floor and tables",icon:"🍽️",roles:["foodfloor"],times:["11:00","17:00","21:00"],items:["Tables wiped","Floor clean","Bins not overflowing"]},
     {id:"lanes",name:"Lanes and approaches",icon:"🎳",roles:["tech","gaming"],times:["11:00","17:00"],items:["Approaches dry, no dust","Ball returns wiped","Scoring screens on","House balls on racks"]},
@@ -345,7 +345,7 @@ function groupOff(role,day,exceptId){return activeLeaves().filter(l=>l.role===ro
 function validateOff(st,day){
   const L=S.cfg.leave,t=dayOf(now());
   if(day<addD(t,L.minNotice))return `Please ask at least ${L.minNotice} day before.`;
-  if(!st.worksClosed&&((S.cfg.closed||{})[st.role]||[]).length)return "Your weekly off is Monday (restaurant closed). For any other day use Emergency leave.";
+  if(!st.worksClosed&&((S.cfg.closed||{})[st.role]||[]).length)return "Ask for your weekly off from Monday to Thursday. For any other day use Emergency leave.";
   const d=dow(day);if(d<1||d>4)return "Offs are only Monday to Thursday. Friday, Saturday and Sunday are busy days.";
   if((L.blackout||[]).includes(day))return "No offs on this day (special event).";
   if(activeLeaves().some(l=>l.staffId===st.id&&(l.dates||[]).includes(day)))return "You already have leave on this day.";
@@ -507,7 +507,7 @@ function staffHome(st,today,ci,lv){
     <div class="big" data-act="checkin">📸 Mark attendance<small>హాజరు వేయండి — entrance photo</small></div><div style="height:12px"></div>`;
   }
   const closedToday=isClosedS(st,today);
-  if(closedToday&&!ci)h=`<div class="banner b">🍽️ The restaurant is closed on Mondays — it is your weekly off. Enjoy! 🌴</div>`+h.replace(/<div class="card"><h3>Good day![\s\S]*?<div style="height:12px"><\/div>/,"");
+  if(closedToday&&!ci)h=`<div class="banner b">🍽️ Your team has the day off today. Enjoy! 🌴</div>`+h.replace(/<div class="card"><h3>Good day![\s\S]*?<div style="height:12px"><\/div>/,"");
   h+=noticeCards()+msgOld()+bookingsCard();
   const tasks=closedToday?[]:tasksFor(st,today);
   if(tasks.length){
@@ -737,7 +737,7 @@ function adSetupAll(){
    <label class="f">Owner code (keep private)</label><input type="text" id="codeO" value="${esc(L.ownerCode)}">
    <label class="f">Manager code (for the manager code login)</label><input type="text" id="codeM" value="${esc(L.managerCode)}">
    <div class="sub" style="margin-top:6px">Any letters or numbers, at least 4. Capital or small letters and spaces don't matter. Chetri can also just use his own staff link: it opens the Manager dashboard.</div><button class="gh" style="margin-top:10px" data-act="saveCodes">Save codes</button></div>`:""}
-  <div class="card"><h3>🍽️ Closed days (whole team has the day off)</h3><div class="sub">Restaurant is closed on Mondays. Juice and Bakeside stay open. Those teams don't need to punch in or send cleaning photos on closed days.</div>
+  <div class="card"><h3>🍽️ Closed days (whole team has the day off)</h3><div class="sub">Bowlin is open every day, so no team has a closed day now. Only tick a day here for a one-off closure; teams don't need to punch in on a closed day.</div>
    ${["foodfloor","kitchen","dish","baker","juice"].map(r=>`<div style="margin-top:8px"><b style="font-size:13px">${esc(ROLES[r])}</b><div class="chips" style="margin-top:4px">${[1,2,3,4,5,6,0].map(d=>`<span class="chip ${((c.closed||{})[r]||[]).includes(d)?"on":""}" data-act="closedDay" data-r="${r}" data-d="${d}">${DOWN[d]}</span>`).join("")}</div></div>`).join("")}</div>
   <div class="card"><h3>📸 Photo rules</h3>
    <label class="f">Photo must be taken within … minutes</label><input type="number" data-d="rules.maxAgeMin" value="${c.rules.maxAgeMin}">
